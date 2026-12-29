@@ -12,3 +12,7 @@
 # amazon.co.jp は bot 判定（特に GitHub Actions ランナーの IP レンジ）に対して
 # 断続的に 503 を返すことがある。手元の curl / ブラウザでは到達確認済み。
 ^https://www\.amazon\.co\.jp/
+
+# share.timescar.jp のお知らせは GitHub Actions のランナーに 403 を返すため、
+# lychee からは Forbidden に見える。ページは Web 検索の結果にも載っている。
+^https://share\.timescar\.jp/news/
