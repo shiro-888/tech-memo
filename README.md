@@ -17,6 +17,9 @@ pre-commit run --all-files  # 初回: 全ファイルに対して手動実行
 
 素の静的 HTML / CSS で構成しています。ディレクトリ構成と新しいノートの
 追加手順、公開前の必須チェックは [AGENTS.md](./AGENTS.md) を参照してください。
+記事の `<head>` のメタ情報や見出しを直したら `python3 tools/build.py` を実行し、
+一覧と記事の定型部分（目次、関連記事など）を作り直します。
+
 公開前には [PUBLISHING_CHECKLIST.md](./PUBLISHING_CHECKLIST.md) を毎回確認します。
 
 記事本文の文体は `writing-guide` スキル（[.claude/skills/writing-guide/SKILL.md](./.claude/skills/writing-guide/SKILL.md)）に

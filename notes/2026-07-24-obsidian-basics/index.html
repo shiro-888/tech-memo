@@ -7,7 +7,12 @@
   <meta name="description" content="ローカルの Markdown ファイルをそのままノートにする Obsidian の入門ノート。Vault の考え方、基本操作、内部リンクとバックリンク、グラフビュー、プラグイン、複数端末での同期までを初心者向けに整理する。">
   <meta name="article:category" content="tools">
   <meta name="article:summary" content="ノートを手元の Markdown ファイルとして持てるツール Obsidian を、Vault の考え方から内部リンク・バックリンク・グラフビュー・プラグイン・複数端末での同期まで、実際に触った所感を交えて初心者向けに整理する。">
-  <meta name="article:tags" content="Obsidian,Markdown,ノート,PKM">
+  <meta name="article:tags" content="Obsidian,Markdown,ナレッジ管理">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="手元のMarkdownでメモを育てる方法の確認">
+  <meta name="article:point" content="実体は手元のフォルダのMarkdownファイル">
+  <meta name="article:point" content="[[ノート名]]の内部リンクとバックリンクが中心">
+  <meta name="article:point" content="共同編集や手軽さ最優先なら他のツールが向く">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +30,43 @@
 
     <article>
       <h1>手元の Markdown ファイルで育てる第二の脳、Obsidian 入門</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-07-24" data-stale-days="365">
         <a class="badge-link" href="../../index.html?cat=tools"><span class="badge badge--tools">ツール</span></a>
         <time datetime="2026-07-24">2026-07-24</time>
+        <span>情報の時点 2026-07-24</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Obsidian">#Obsidian</a></li><li><a href="../../index.html?tag=Markdown">#Markdown</a></li><li><a href="../../index.html?tag=%E3%83%8A%E3%83%AC%E3%83%83%E3%82%B8%E7%AE%A1%E7%90%86">#ナレッジ管理</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>実体は手元のフォルダのMarkdownファイル</li>
+          <li>[[ノート名]]の内部リンクとバックリンクが中心</li>
+          <li>共同編集や手軽さ最優先なら他のツールが向く</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>手元のMarkdownでメモを育てる方法の確認</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#一番の特徴は-ノートがただの-markdown-ファイル-であること">一番の特徴は「ノートがただの Markdown ファイル」であること</a></li>
+          <li class="toc__h3"><a href="#ノートをまとめる入れ物-vault">ノートをまとめる入れ物「Vault」</a></li>
+          <li class="toc__h2"><a href="#まずは書くところまで">まずは書くところまで</a></li>
+          <li class="toc__h2"><a href="#obsidian-の主役は内部リンクとバックリンク">Obsidian の主役は内部リンクとバックリンク</a></li>
+          <li class="toc__h2"><a href="#グラフビューで全体を眺める">グラフビューで全体を眺める</a></li>
+          <li class="toc__h2"><a href="#プラグインで足りない機能を足す">プラグインで足りない機能を足す</a></li>
+          <li class="toc__h2"><a href="#複数の端末で使うには">複数の端末で使うには</a></li>
+          <li class="toc__h2"><a href="#どんな人に向くか">どんな人に向くか</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         ノートアプリを乗り換えるたびにデータの移行で消耗した経験はないでしょうか。
@@ -49,7 +83,7 @@
         整理します。筆者が個人メモ用に数か月使ってみた所感も交えます。
       </p>
 
-      <h2>一番の特徴は「ノートがただの Markdown ファイル」であること</h2>
+      <h2 id="一番の特徴は-ノートがただの-markdown-ファイル-であること">一番の特徴は「ノートがただの Markdown ファイル」であること</h2>
       <p>
         Obsidian の最大の特徴は、機能の多さよりもむしろ
         <strong>データの持ち方</strong>にあります。よくあるノートアプリは、
@@ -65,7 +99,7 @@
         検索で扱いやすくしてくれる皮」のようなものです。
       </p>
 
-      <h3>ノートをまとめる入れ物「Vault」</h3>
+      <h3 id="ノートをまとめる入れ物-vault">ノートをまとめる入れ物「Vault」</h3>
       <p>
         Obsidian では、ノートをしまう一番外側のフォルダを
         <strong>Vault</strong>（ヴォールト、金庫の意味）と呼びます。名前こそ
@@ -104,7 +138,7 @@
         <figcaption>図1: Vault は自分のディスク上のただのフォルダ。Obsidian はその中の Markdown ファイルを読み書きするだけで、データはローカルに残り続ける。</figcaption>
       </figure>
 
-      <h2>まずは書くところまで</h2>
+      <h2 id="まずは書くところまで">まずは書くところまで</h2>
       <p>
         始め方はシンプルです。公式サイトからアプリをインストールして起動すると、
         最初に「Vault を作るか、既存フォルダを開くか」を聞かれます。空の
@@ -133,7 +167,7 @@
         「実体は Vault フォルダの中のファイル」という原則は変わりません。
       </p>
 
-      <h2>Obsidian の主役は内部リンクとバックリンク</h2>
+      <h2 id="obsidian-の主役は内部リンクとバックリンク">Obsidian の主役は内部リンクとバックリンク</h2>
       <p>
         ここからが Obsidian を単なる Markdown エディタと分けるところです。
         ノートの中で <code>[[ノート名]]</code> と二重の角かっこで囲むと、別の
@@ -187,7 +221,7 @@
         作らず、リンクとタグだけで運用するほうが破綻しにくいと感じました。
       </p>
 
-      <h2>グラフビューで全体を眺める</h2>
+      <h2 id="グラフビューで全体を眺める">グラフビューで全体を眺める</h2>
       <p>
         ノート同士のリンク関係を、点と線の図として可視化するのが
         <strong>グラフビュー</strong>です。ノートが点、リンクが線になり、
@@ -203,7 +237,7 @@
         十分です。
       </p>
 
-      <h2>プラグインで足りない機能を足す</h2>
+      <h2 id="プラグインで足りない機能を足す">プラグインで足りない機能を足す</h2>
       <p>
         Obsidian の素の状態はあえて機能を絞ってあり、必要な機能は
         プラグインで足していく設計です。プラグインには 2 種類あります。
@@ -223,7 +257,7 @@
         具体的に困ってから探すほうが、自分に本当に要る拡張だけが残ります。
       </p>
 
-      <h2>複数の端末で使うには</h2>
+      <h2 id="複数の端末で使うには">複数の端末で使うには</h2>
       <p>
         Obsidian 本体は個人利用なら無料で、Vault はローカルに置かれます。
         では複数の端末で同じノートを見たいときはどうするか。方法はいくつか
@@ -245,7 +279,7 @@
         <strong>Obsidian Publish</strong> という別の有料サービスもあります。
       </p>
 
-      <h2>どんな人に向くか</h2>
+      <h2 id="どんな人に向くか">どんな人に向くか</h2>
       <p>
         Obsidian が特に合うのは、長く使い続けるメモをデータとして自分の手元に
         置いておきたい人、断片的な知識をリンクでつないで育てたい人です。
@@ -261,13 +295,27 @@
         数日メモを取ってみるのが、向き不向きを確かめる一番の近道です。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://obsidian.md/">Obsidian 公式サイト</a></li>
         <li><a href="https://help.obsidian.md/Home">Obsidian Help（公式ドキュメント）</a></li>
         <li><a href="https://obsidian.md/plugins">Community plugins（公式のプラグイン一覧）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-12-30-claude-code-loops/index.html">Claude Codeのループを /goal とStopフックで作って比べた</a></li>
+        <li><a href="../2026-08-20-google-drive-vs-s3/index.html">スマホの写真の保存先、Google DriveとAmazon S3を比較する</a></li>
+        <li><a href="../2026-08-15-tqdm-deep-learning/index.html">tqdmで深層学習の学習ループを可視化する</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-07-22-genai-adoption-metrics/index.html">生成AI活用レベルはどう測る？ 内製開発の事業会社が押さえたい代表的な指標</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-08-13-docker-sandboxes/index.html">Docker SandboxesでAIエージェントを安全に自律実行する仕組み</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -275,5 +323,9 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

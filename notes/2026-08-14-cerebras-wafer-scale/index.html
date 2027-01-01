@@ -5,9 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GPT-5.6 Sol Ultrafastを支えるCerebras、ウェハーを切らないAIチップの話 — tech-memo</title>
   <meta name="description" content="OpenAIがGPT-5.6 Sol向けに発表したUltrafastモードは、Cerebrasのウェハースケールチップで動いている。LLM推論がメモリ帯域で詰まる理由から、ウェハーを切り分けない設計の狙いまでを整理した技術ノート。">
-  <meta name="article:category" content="ai">
+  <meta name="article:category" content="model">
   <meta name="article:summary" content="OpenAIがGPT-5.6 Sol Ultrafastを発表した。最大750トークン/秒という速度を支えるのはCerebrasのウェハースケールチップ。LLM推論がメモリ帯域で詰まる理由から、ウェハーを切らない設計の狙いまで整理する。">
-  <meta name="article:tags" content="Cerebras,LLM推論,GPT-5.6,メモリ帯域,AIチップ">
+  <meta name="article:tags" content="LLM,LLM推論,AIチップ">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="LLMの出力速度が何で決まるかを説明するとき">
+  <meta name="article:point" content="推論の速度はメモリ帯域で頭打ちになりやすい">
+  <meta name="article:point" content="Cerebrasはウェハーを切らずに1枚のチップにして帯域を稼ぐ">
+  <meta name="article:point" content="「最大」の速度は測定条件が非公開なので自分の負荷で測る">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +30,42 @@
 
     <article>
       <h1>GPT-5.6 Sol Ultrafastを支えるCerebras、ウェハーを切らないAIチップの話</h1>
-      <p class="note-meta">
-        <a class="badge-link" href="../../index.html?cat=ai"><span class="badge badge--ai">AI</span></a>
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-08-14" data-stale-days="180">
+        <a class="badge-link" href="../../index.html?cat=model"><span class="badge badge--model">AIモデル・基礎技術</span></a>
         <time datetime="2026-08-14">2026-08-14</time>
+        <span>情報の時点 2026-08-14</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=LLM">#LLM</a></li><li><a href="../../index.html?tag=LLM%E6%8E%A8%E8%AB%96">#LLM推論</a></li><li><a href="../../index.html?tag=AI%E3%83%81%E3%83%83%E3%83%97">#AIチップ</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>推論の速度はメモリ帯域で頭打ちになりやすい</li>
+          <li>Cerebrasはウェハーを切らずに1枚のチップにして帯域を稼ぐ</li>
+          <li>「最大」の速度は測定条件が非公開なので自分の負荷で測る</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>LLMの出力速度が何で決まるかを説明するとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#そもそも-推論が速い-とは何が速いのか">そもそも「推論が速い」とは何が速いのか</a></li>
+          <li class="toc__h2"><a href="#推論が詰まるのはメモリ帯域">推論が詰まるのはメモリ帯域</a></li>
+          <li class="toc__h2"><a href="#ウェハーを切らない-というcerebrasの答え">ウェハーを切らない、というCerebrasの答え</a></li>
+          <li class="toc__h2"><a href="#44gbに収まらないモデルはどうするのか">44GBに収まらないモデルはどうするのか</a></li>
+          <li class="toc__h2"><a href="#ultrafastで実際に出た数字">Ultrafastで実際に出た数字</a></li>
+          <li class="toc__h2"><a href="#気になる点">気になる点</a></li>
+          <li class="toc__h2"><a href="#モデルとハードウェアが切り離されつつある">モデルとハードウェアが切り離されつつある</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         2026年8月13日、OpenAIがGPT-5.6 Solの新しい提供形態として
@@ -49,7 +82,7 @@
         Cerebrasがそこに何をぶつけたのかを整理します。
       </p>
 
-      <h2>そもそも「推論が速い」とは何が速いのか</h2>
+      <h2 id="そもそも-推論が速い-とは何が速いのか">そもそも「推論が速い」とは何が速いのか</h2>
       <p>
         LLMの速さには、大きく分けて2種類あります。ひとつは質問を投げてから最初の1文字が
         返ってくるまでの時間（TTFT、Time To First Token）。もうひとつが、そこから
@@ -65,7 +98,7 @@
         速度がUXの問題から、実用可能かどうかの問題に変わってきた、という背景があります。
       </p>
 
-      <h2>推論が詰まるのはメモリ帯域</h2>
+      <h2 id="推論が詰まるのはメモリ帯域">推論が詰まるのはメモリ帯域</h2>
       <p>
         ここからが本題です。LLMがトークンを1つ生成するとき、計算機の中では何が起きているか。
         ざっくり言うと、<strong>モデルの重み（パラメータ）を全部読み出して、入力ベクトルと
@@ -116,7 +149,7 @@
         天井の目安は割り算で出ます。仮に重みが100GBのモデルを考えると、こうなります。
       </p>
 
-      <pre>H100（HBM3、3.35 TB/s） : 3,350 GB/s ÷ 100 GB ≒ 33 トークン/秒
+      <pre><code>H100（HBM3、3.35 TB/s） : 3,350 GB/s ÷ 100 GB ≒ 33 トークン/秒
 B200（HBM3e、8 TB/s）   : 8,000 GB/s ÷ 100 GB ≒ 80 トークン/秒</pre>
 
       <p>
@@ -126,7 +159,7 @@ B200（HBM3e、8 TB/s）   : 8,000 GB/s ÷ 100 GB ≒ 80 トークン/秒</pre>
         いかに外れた場所にあるかも、これで見えてきます。
       </p>
 
-      <h2>ウェハーを切らない、というCerebrasの答え</h2>
+      <h2 id="ウェハーを切らない-というcerebrasの答え">ウェハーを切らない、というCerebrasの答え</h2>
       <p>
         半導体は普通、直径30cmほどの円盤（ウェハー）の上に同じ回路を何百個も焼いてから、
         1個ずつ切り出してパッケージに封入します。切り出した1個がGPUやCPUになるわけです。
@@ -202,7 +235,7 @@ B200（HBM3e、8 TB/s）   : 8,000 GB/s ÷ 100 GB ≒ 80 トークン/秒</pre>
         <figcaption>図3: 重みの置き場所が変わるだけで、ボトルネックの位置ごと動く。</figcaption>
       </figure>
 
-      <h2>44GBに収まらないモデルはどうするのか</h2>
+      <h2 id="44gbに収まらないモデルはどうするのか">44GBに収まらないモデルはどうするのか</h2>
       <p>
         当然の疑問として、44GBという容量はフロンティアモデルには小さすぎます。
         B200が1枚で192GBのHBMを積んでいることを考えると、むしろ狭いくらいです。
@@ -253,7 +286,7 @@ B200（HBM3e、8 TB/s）   : 8,000 GB/s ÷ 100 GB ≒ 80 トークン/秒</pre>
         <figcaption>図4: 動かすものを重みから活性値に入れ替える。これが「運ばない」設計の実体。</figcaption>
       </figure>
 
-      <h2>Ultrafastで実際に出た数字</h2>
+      <h2 id="ultrafastで実際に出た数字">Ultrafastで実際に出た数字</h2>
       <p>
         発表された内容を整理すると、UltrafastはOpenAI APIの新しいサービスティア（提供区分）で、
         GPT-5.6 Solを最大750出力トークン/秒、標準ティアの最大14倍の速度で動かします。
@@ -277,7 +310,7 @@ B200（HBM3e、8 TB/s）   : 8,000 GB/s ÷ 100 GB ≒ 80 トークン/秒</pre>
         容量が増え次第アクセスを広げる、という書き方になっています。
       </p>
 
-      <h2>気になる点</h2>
+      <h2 id="気になる点">気になる点</h2>
       <p>
         まず「最大14倍」「最大750トークン/秒」の最大がどこから来た数字なのかは、
         現時点で開示されていません。プロンプトの長さも、推論の思考量の設定も、
@@ -299,7 +332,7 @@ B200（HBM3e、8 TB/s）   : 8,000 GB/s ÷ 100 GB ≒ 80 トークン/秒</pre>
         という種類の技術ではなさそうです。
       </p>
 
-      <h2>モデルとハードウェアが切り離されつつある</h2>
+      <h2 id="モデルとハードウェアが切り離されつつある">モデルとハードウェアが切り離されつつある</h2>
       <p>
         個人的にいちばん面白いと思ったのは、性能の話よりも、OpenAIが自社モデルの一部を
         他社の、しかもNVIDIAではないシリコンの上で提供したという事実のほうです。
@@ -314,7 +347,7 @@ B200（HBM3e、8 TB/s）   : 8,000 GB/s ÷ 100 GB ≒ 80 トークン/秒</pre>
         あらためて書き足したいと思っています。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://openai.com/index/previewing-ultrafast/">OpenAI: Previewing Ultrafast mode: GPT-5.6 Sol at up to 14X the speed（Ultrafastの発表内容と提供条件）</a></li>
         <li><a href="https://www.cerebras.ai/blog/accelerating-gpt-5-6-sol-ultrafast-with-openai">Cerebras Blog: Accelerating GPT-5.6 Sol Ultrafast with OpenAI（Cerebras側からの技術解説とベンチマーク）</a></li>
@@ -322,6 +355,20 @@ B200（HBM3e、8 TB/s）   : 8,000 GB/s ÷ 100 GB ≒ 80 トークン/秒</pre>
         <li><a href="https://www.cerebras.ai/blog/introducing-cerebras-inference-ai-at-instant-speed">Cerebras Blog: Introducing Cerebras Inference（推論でのウェハー分割の考え方）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-09-27-transformer-basics/index.html">生成AIの土台になった論文、Transformerの仕組みをやさしく解説する</a></li>
+        <li><a href="../2026-09-23-jev-ai-decision-model/index.html">急に見かけるようになった「Jev」の正体、文章を書かないAIモデルを調べてみた</a></li>
+        <li><a href="../2026-09-05-gpt-6-astra-agi-benchmark/index.html">GPT-6 AstraはAGIなのか、ベンチマークの数字を追いかけてみる</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-08-13-docker-sandboxes/index.html">Docker SandboxesでAIエージェントを安全に自律実行する仕組み</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-08-14-cloudflare-web-analytics/index.html">Cookieを使わないアクセス解析、Cloudflare Web Analyticsを静的サイトに入れる</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -329,5 +376,8 @@ B200（HBM3e、8 TB/s）   : 8,000 GB/s ÷ 100 GB ≒ 80 トークン/秒</pre>
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

@@ -7,7 +7,12 @@
   <meta name="description" content="外注から内製開発へ舵を切るとき、あいまいになりがちな役割と責任を明確にする「RASCI（RACI＋Support）」フレームワークを、各役割の意味・マトリクスの作り方・内製検討での使いどころ・落とし穴まで、プロジェクト管理が初めての方にも分かるよう周辺知識つきで解説する技術ノート。">
   <meta name="article:category" content="design">
   <meta name="article:summary" content="内製開発を検討するときに役割と責任のあいまいさを解きほぐす「RASCI（RACI＋Support）」を、5つの役割の意味・マトリクスの作り方・内製での使いどころ・落とし穴まで、プロジェクト管理が初めての人にも分かるよう平易に整理。">
-  <meta name="article:tags" content="RASCI,RACI,責任分担,内製開発,プロジェクト管理,役割定義">
+  <meta name="article:tags" content="内製開発,役割分担,プロジェクト管理">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="責任の所在が曖昧な仕事を1枚の表に整理するとき">
+  <meta name="article:point" content="RACIにS（支援）を足した5役割で表にする">
+  <meta name="article:point" content="各タスクのA（説明責任者）は1人にする">
+  <meta name="article:point" content="外注から内製へ移るときは責任の引き取り先を先に決める">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -74,14 +79,42 @@
 
     <article>
       <h1>内製開発を検討するときの RASCI フレームワーク — 「誰が何に責任を持つか」を1枚の表で決める</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-07-16" data-stale-days="365">
         <a class="badge-link" href="../../index.html?cat=design"><span class="badge badge--design">設計</span></a>
         <time datetime="2026-07-16">2026-07-16</time>
+        <span>情報の時点 2026-07-16</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=%E5%86%85%E8%A3%BD%E9%96%8B%E7%99%BA">#内製開発</a></li><li><a href="../../index.html?tag=%E5%BD%B9%E5%89%B2%E5%88%86%E6%8B%85">#役割分担</a></li><li><a href="../../index.html?tag=%E3%83%97%E3%83%AD%E3%82%B8%E3%82%A7%E3%82%AF%E3%83%88%E7%AE%A1%E7%90%86">#プロジェクト管理</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>RACIにS（支援）を足した5役割で表にする</li>
+          <li>各タスクのA（説明責任者）は1人にする</li>
+          <li>外注から内製へ移るときは責任の引き取り先を先に決める</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>責任の所在が曖昧な仕事を1枚の表に整理するとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#rasci-とは-raci-に-s-支援-を足したもの">RASCI とは — RACI に「S（支援）」を足したもの</a></li>
+          <li class="toc__h2"><a href="#マトリクス-rasci-表-の作り方">マトリクス（RASCI 表）の作り方</a></li>
+          <li class="toc__h2"><a href="#内製開発の一場面を-rasci-で書いてみる">内製開発の一場面を RASCI で書いてみる</a></li>
+          <li class="toc__h2"><a href="#なぜ内製開発の検討で-rasci-が効くのか">なぜ内製開発の検討で RASCI が効くのか</a></li>
+          <li class="toc__h2"><a href="#よくある落とし穴">よくある落とし穴</a></li>
+          <li class="toc__h2"><a href="#小さく始めるには">小さく始めるには</a></li>
+          <li class="toc__h2"><a href="#まとめ">まとめ</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         システム開発を外部のベンダーに任せる<strong>外注（アウトソーシング）</strong>から、
@@ -99,7 +132,7 @@
         RASCI の表に落とし込めるようになることを目標にします。
       </p>
 
-      <h2>RASCI とは — RACI に「S（支援）」を足したもの</h2>
+      <h2 id="rasci-とは-raci-に-s-支援-を足したもの">RASCI とは — RACI に「S（支援）」を足したもの</h2>
       <p>
         RASCI は、あるタスクや成果物について<strong>関係者それぞれがどんな責任を負うか</strong>を、
         役割の頭文字で書き分けるための枠組みです。もとになっているのは、より広く使われている
@@ -180,7 +213,7 @@
         <figcaption>図1: RASCI の5役割の関係。A が最終責任を持って R に委任し、S が R を支援。C とは事前に双方向で相談し、I には結果を一方向で報告する。</figcaption>
       </figure>
 
-      <h2>マトリクス（RASCI 表）の作り方</h2>
+      <h2 id="マトリクス-rasci-表-の作り方">マトリクス（RASCI 表）の作り方</h2>
       <p>
         RASCI は<strong>表（マトリクス）</strong>で表現します。作り方はシンプルで、次の手順です。
       </p>
@@ -206,7 +239,7 @@
           こともあります。ただし C や I まで一人で兼ねると、チェック機能が働かない点に注意します。</li>
       </ul>
 
-      <h2>内製開発の一場面を RASCI で書いてみる</h2>
+      <h2 id="内製開発の一場面を-rasci-で書いてみる">内製開発の一場面を RASCI で書いてみる</h2>
       <p>
         具体例として、<strong>「これまで外注していた社内向けツールを、内製に切り替えるか検討し、
         実際に作る」</strong>という架空のプロジェクトを RASCI 表にしてみます（表1）。登場する役割は、
@@ -302,7 +335,7 @@
           <strong>内製後に誰が面倒を見るのか</strong>を先に決めておく。内製化でとくに抜けやすい論点です。</li>
       </ul>
 
-      <h2>なぜ内製開発の検討で RASCI が効くのか</h2>
+      <h2 id="なぜ内製開発の検討で-rasci-が効くのか">なぜ内製開発の検討で RASCI が効くのか</h2>
       <p>
         RASCI 自体はあらゆるプロジェクトで使える汎用ツールですが、<strong>内製開発の検討</strong>という
         場面ではとりわけ相性がよい理由があります。
@@ -327,7 +360,7 @@
         という会話</strong>にあります。表は合意を記録する器です。
       </blockquote>
 
-      <h2>よくある落とし穴</h2>
+      <h2 id="よくある落とし穴">よくある落とし穴</h2>
       <p>
         便利な一方で、RASCI にも使い方を誤るとかえって混乱を招く落とし穴があります。
         「症状 → 対策」で整理します。
@@ -348,7 +381,7 @@
           <strong>会話のきっかけ</strong>として使う。</li>
       </ul>
 
-      <h2>小さく始めるには</h2>
+      <h2 id="小さく始めるには">小さく始めるには</h2>
       <p>
         最初から全タスクを網羅した完璧な表を目指す必要はありません。内製を検討し始めた段階なら、
         次のように小さく始めるのが現実的です。
@@ -364,7 +397,7 @@
           内製化で抜けやすいので早めに埋めておきます。</li>
       </ul>
 
-      <h2>まとめ</h2>
+      <h2 id="まとめ">まとめ</h2>
       <p>
         RASCI は、<strong>RACI の4役割（R 実行責任者・A 説明責任者・C 相談先・I 報告先）に
         S 支援者を加えた</strong>、責任分担を1枚の表で可視化するフレームワークです。最大のねらいは
@@ -377,7 +410,7 @@
         始めてみてください。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://ja.wikipedia.org/wiki/RACI%E5%9B%B3">RACI図 — Wikipedia（RACI の4役割・「1人のボス」原則・表の構造の解説）</a></li>
         <li><a href="https://en.wikipedia.org/wiki/Responsibility_assignment_matrix">Responsibility assignment matrix — Wikipedia（RACI の派生形として RASCI／Support 役割を含む各バリエーションを整理）</a></li>
@@ -385,6 +418,19 @@
         <li><a href="https://www.atlassian.com/ja/work-management/project-management/raci-chart">RACI チャート：その内容と使用方法 — Atlassian（作り方と実務での使い方のガイド）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-07-22-genai-adoption-metrics/index.html">生成AI活用レベルはどう測る？ 内製開発の事業会社が押さえたい代表的な指標</a></li>
+        <li><a href="../2026-10-04-it-architect-roles/index.html">ITエンジニアの「アーキテクト」という肩書き、整理してみる</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-07-07-mlops-basics/index.html">MLOps 入門 — 機械学習を「作って終わり」にしない考え方と主要ツール</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-07-21-program-files-x86/index.html">Program Files と Program Files (x86) はなぜ2つある？ — 32bit/64bit 共存の仕組み</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -392,5 +438,8 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

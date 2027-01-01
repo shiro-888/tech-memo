@@ -7,7 +7,12 @@
   <meta name="description" content="IT業界で曖昧に使われがちな「アーキテクト」という肩書きを、対象範囲の違いやTOGAFのBDAT、日本の資格制度まで含めて整理する。">
   <meta name="article:category" content="design">
   <meta name="article:summary" content="IT業界で曖昧に使われがちな「アーキテクト」という肩書きを整理した。ソフトウェア・ソリューション・エンタープライズという対象範囲の違いから、資格制度まで見ていく。">
-  <meta name="article:tags" content="アーキテクト,エンタープライズアーキテクト,TOGAF,システムアーキテクト試験">
+  <meta name="article:tags" content="アーキテクト,資格">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="アーキテクトという肩書きの範囲を整理するとき">
+  <meta name="article:point" content="肩書きはソフトウェア、ソリューション、エンタープライズで範囲が違う">
+  <meta name="article:point" content="TOGAFのBDATで対象を分けて考える">
+  <meta name="article:point" content="名刺ではなく責任範囲を本人に確認する">
 
   <link rel="stylesheet" href="../../styles/site.css">
 </head>
@@ -24,14 +29,40 @@
 
     <article>
       <h1>ITエンジニアの「アーキテクト」という肩書き、整理してみる</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-10-04" data-stale-days="365">
         <a class="badge-link" href="../../index.html?cat=design"><span class="badge badge--design">設計</span></a>
         <time datetime="2026-10-04">2026-10-04</time>
+        <span>情報の時点 2026-10-04</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=%E3%82%A2%E3%83%BC%E3%82%AD%E3%83%86%E3%82%AF%E3%83%88">#アーキテクト</a></li><li><a href="../../index.html?tag=%E8%B3%87%E6%A0%BC">#資格</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>肩書きはソフトウェア、ソリューション、エンタープライズで範囲が違う</li>
+          <li>TOGAFのBDATで対象を分けて考える</li>
+          <li>名刺ではなく責任範囲を本人に確認する</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>アーキテクトという肩書きの範囲を整理するとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#そもそもアーキテクトとは何をする人か">そもそもアーキテクトとは何をする人か</a></li>
+          <li class="toc__h2"><a href="#一口にアーキテクトと言っても-見ている範囲が違う">一口にアーキテクトと言っても、見ている範囲が違う</a></li>
+          <li class="toc__h2"><a href="#togafのbdatという物差し">TOGAFのBDATという物差し</a></li>
+          <li class="toc__h2"><a href="#日本の資格制度-システムアーキテクト試験">日本の資格制度、システムアーキテクト試験</a></li>
+          <li class="toc__h2"><a href="#肩書きのゆるさを前提に話したほうがよさそう">肩書きのゆるさを前提に話したほうがよさそう</a></li>
+          <li class="toc__h2"><a href="#参考">参考</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         技術ノートを書いていると「アーキテクト」という肩書きをよく見かける。ソフトウェアアーキテクト、ソリューション
@@ -45,7 +76,7 @@
         できる範囲で整理してみる。
       </p>
 
-      <h2>そもそもアーキテクトとは何をする人か</h2>
+      <h2 id="そもそもアーキテクトとは何をする人か">そもそもアーキテクトとは何をする人か</h2>
       <p>
         アーキテクト（architect）はもともと建築の世界の言葉で、建物の構造全体を設計する人を指す。レンガを積む職人
         ではなく、その建物が何階建てで、どこに柱を立て、どんな動線にするかを決める役割だ。IT業界でもこの比喩が
@@ -58,7 +89,7 @@
         書かないわけではないが、個々の実装よりも「全体がどうあるべきか」を決めることに比重が置かれている。
       </p>
 
-      <h2>一口にアーキテクトと言っても、見ている範囲が違う</h2>
+      <h2 id="一口にアーキテクトと言っても-見ている範囲が違う">一口にアーキテクトと言っても、見ている範囲が違う</h2>
       <p>
         厄介なのは、同じ「アーキテクト」という肩書きでも、見ている範囲の広さがまったく違うことだ。大きく分けると
         次の3段階がある。
@@ -140,7 +171,7 @@
         </table>
       </div>
 
-      <h2>TOGAFのBDATという物差し</h2>
+      <h2 id="togafのbdatという物差し">TOGAFのBDATという物差し</h2>
       <p>
         「アーキテクチャ」という言葉自体、何を指しているのか曖昧になりがちだ。この整理によく使われるのが、
         エンタープライズアーキテクチャの代表的なフレームワークであるTOGAFが示す4つの観点、通称BDAT（Business・
@@ -192,7 +223,7 @@
         実務でもよく聞く話だ。
       </p>
 
-      <h2>日本の資格制度、システムアーキテクト試験</h2>
+      <h2 id="日本の資格制度-システムアーキテクト試験">日本の資格制度、システムアーキテクト試験</h2>
       <p>
         日本でアーキテクトに関連する国家資格といえば、IPA（情報処理推進機構）が実施するシステムアーキテクト試験が
         代表格だ。この試験区分、実はかなり歴史が長い。1971年に始まった特種情報処理技術者試験を源流に、1994年に
@@ -211,7 +242,7 @@
         どちらを取るべきかは目指すキャリアパス次第というのが正直なところだろう。
       </p>
 
-      <h2>肩書きのゆるさを前提に話したほうがよさそう</h2>
+      <h2 id="肩書きのゆるさを前提に話したほうがよさそう">肩書きのゆるさを前提に話したほうがよさそう</h2>
       <p>
         ここまで整理してみて感じたのは、「アーキテクト」という肩書きは思った以上にゆるく使われているということだ。
         会社によってはソフトウェアアーキテクトがエンタープライズアーキテクト相当の仕事をしていることもあれば、
@@ -225,7 +256,7 @@
         ごとに確認してほしい。
       </p>
 
-      <h2>参考</h2>
+      <h2 id="参考">参考</h2>
       <ul>
         <li><a href="https://www.ipa.go.jp/shiken/kubun/sa.html">IPA「システムアーキテクト試験」</a></li>
         <li><a href="https://www.ipa.go.jp/shiken/about/enkaku.html">IPA「試験制度の沿革」</a></li>
@@ -234,6 +265,18 @@
         <li><a href="https://aws.amazon.com/certification/certified-solutions-architect-associate">AWS「AWS Certified Solutions Architect - Associate」</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-07-16-rasci-framework/index.html">内製開発を検討するときの RASCI フレームワーク — 「誰が何に責任を持つか」を1枚の表で決める</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-09-29-m365-copilot-harness-config/index.html">M365 Copilotの「ハーネス設定」機能を調べる、SkillsのSKILL.mdがClaudeとほぼ同じだった</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-10-14-anthropic-scion-source-control/index.html">AnthropicがgitをやめてScionを作った理由</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -241,5 +284,8 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

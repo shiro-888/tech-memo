@@ -7,7 +7,12 @@
   <meta name="description" content="生成AIのAPIにおけるZDR（ゼロデータ保持）の意味と、対象外になりやすい機能やモデルをAnthropicの公式ドキュメントを例に整理したノート。">
   <meta name="article:category" content="security">
   <meta name="article:summary" content="生成AIのZDR（ゼロデータ保持）が何を保証し何を保証しないかを、AnthropicのAPIを例に整理する。対象機能、モデル別の例外、フラグ付き時の保持まで押さえる。">
-  <meta name="article:tags" content="ZDR,ゼロデータ保持,データ保持,Claude API,セキュリティ,プライバシー">
+  <meta name="article:tags" content="プライバシー,Anthropic,Claude API">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="セキュリティ審査で「ZDRあり」と書く前の確認">
+  <meta name="article:point" content="ZDRは機能ごと、モデルごとに対象が分かれる">
+  <meta name="article:point" content="使うモデルがCovered Modelsに当たらないか確認する">
+  <meta name="article:point" content="契約した組織とAPIキーを発行する組織が同じか確認する">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +30,42 @@
 
     <article>
       <h1>生成AIのZDR（ゼロデータ保持）で何が保証されるのか</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-11-24" data-stale-days="180">
         <a class="badge-link" href="../../index.html?cat=security"><span class="badge badge--security">セキュリティ</span></a>
         <time datetime="2026-11-24">2026-11-24</time>
+        <span>情報の時点 2026-11-24</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=%E3%83%97%E3%83%A9%E3%82%A4%E3%83%90%E3%82%B7%E3%83%BC">#プライバシー</a></li><li><a href="../../index.html?tag=Anthropic">#Anthropic</a></li><li><a href="../../index.html?tag=Claude%20API">#Claude API</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>ZDRは機能ごと、モデルごとに対象が分かれる</li>
+          <li>使うモデルがCovered Modelsに当たらないか確認する</li>
+          <li>契約した組織とAPIキーを発行する組織が同じか確認する</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>セキュリティ審査で「ZDRあり」と書く前の確認</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#そもそもなぜ事業者はデータを保存するのか">そもそもなぜ事業者はデータを保存するのか</a></li>
+          <li class="toc__h2"><a href="#anthropicの場合-zdrは何を指すのか">Anthropicの場合、ZDRは何を指すのか</a></li>
+          <li class="toc__h2"><a href="#機能ごとに対象かどうかが違う">機能ごとに対象かどうかが違う</a></li>
+          <li class="toc__h2"><a href="#最新モデルは30日保持が前提になっている">最新モデルは30日保持が前提になっている</a></li>
+          <li class="toc__h2"><a href="#zdr-があっても残るデータ">ZDR があっても残るデータ</a></li>
+          <li class="toc__h2"><a href="#hipaa対応とは別の取り決め">HIPAA対応とは別の取り決め</a></li>
+          <li class="toc__h2"><a href="#導入前に確かめておきたいこと">導入前に確かめておきたいこと</a></li>
+          <li class="toc__h2"><a href="#参考webサイト">参考Webサイト</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         ZDR は Zero Data Retention（ゼロデータ保持）の略で、生成AIの事業者が、顧客のプロンプトと応答を応答後に保存しないと約束する契約上の取り決めです。
@@ -44,7 +77,7 @@
         OpenAI や Microsoft にも似た仕組みがありますが、今回は一次情報のページを確認できなかったので、他社の細かい条件には踏み込みません。
       </p>
 
-      <h2>そもそもなぜ事業者はデータを保存するのか</h2>
+      <h2 id="そもそもなぜ事業者はデータを保存するのか">そもそもなぜ事業者はデータを保存するのか</h2>
       <p>
         生成AIのAPIでは、リクエストを処理するだけなら、応答を返したあとに入出力を残す必要はありません。
         それでも保存が起きるのは、主に二つの事情があるからです。ひとつは不正利用の検知で、規約違反の使い方や有害な出力を、あとから調べられる状態にしておくためです。
@@ -92,7 +125,7 @@
         <figcaption>図1: ZDRの有無によるデータの扱いの違い（概念図）</figcaption>
       </figure>
 
-      <h2>Anthropicの場合、ZDRは何を指すのか</h2>
+      <h2 id="anthropicの場合-zdrは何を指すのか">Anthropicの場合、ZDRは何を指すのか</h2>
       <p>
         公式ドキュメントでは、ZDR のもとでは応答を返したあとに顧客のプロンプトと応答を保存しない、と説明されています。
         有効にするには営業窓口へ依頼します。しかも組織単位で、同じアカウントの下にある別の組織には自動では広がりません。
@@ -109,7 +142,7 @@
         なお、Enterprise 向けの Claude Code には別枠の ZDR があります。
       </p>
 
-      <h2>機能ごとに対象かどうかが違う</h2>
+      <h2 id="機能ごとに対象かどうかが違う">機能ごとに対象かどうかが違う</h2>
       <p>
         同じ <code>/v1/messages</code> を呼んでいても、使う機能によって ZDR の対象かどうかが変わります。
         ドキュメントの「Feature eligibility」の表から、実務で引っかかりやすそうなものを抜き出すと次のとおりです。
@@ -141,7 +174,7 @@
         なお、この表は更新が続いているので、実際に使う前に最新の表と自社の契約条件を見てください。
       </p>
 
-      <h2>最新モデルは30日保持が前提になっている</h2>
+      <h2 id="最新モデルは30日保持が前提になっている">最新モデルは30日保持が前提になっている</h2>
       <p>
         調べていて一番意外だったのがここです。ドキュメントによると、Claude Fable 5.2、Mythos 5.2、Fable 5.1、Mythos 5.1、Fable 5、Mythos 5 は Covered Models（対象モデル）に指定されていて、30日間のデータ保持が必要です。
         そのため、ZDR の契約があっても、Anthropic が明示的に認めない限りこれらのモデルは使えません。
@@ -166,7 +199,7 @@
         どのモデルを使うかで、ZDR の要件が満たせるかが変わりうるので、モデル選定の段階で保持要件を確認しておくほうが、あとで手戻りしません。
       </p>
 
-      <h2>ZDR があっても残るデータ</h2>
+      <h2 id="zdr-があっても残るデータ">ZDR があっても残るデータ</h2>
       <p>
         ZDR 下でも、法令上必要な場合と、Anthropic の自動の安全性検知にフラグを立てられた場合は、データが保持されることがあります。
         チャットやセッションにフラグが付くと、入出力は最大2年間残りうる、というのが公式の説明です。
@@ -177,14 +210,14 @@
         Webアプリから使うなら、自前のバックエンドを経由して呼ぶ構成にします。
       </p>
 
-      <h2>HIPAA対応とは別の取り決め</h2>
+      <h2 id="hipaa対応とは別の取り決め">HIPAA対応とは別の取り決め</h2>
       <p>
         医療情報を扱う場合の HIPAA readiness は、ZDR とは別の枠組みです。
         こちらは保存をなくすというより、暗号化、アクセス制御、監査ログなどの保護策を広くかける考え方で、PHI（保護対象の医療情報）を扱うなら HIPAA readiness を使い、ZDR を併せて契約する必要はない、とドキュメントにあります。
         どちらを選ぶかは、守りたいものが「保存しないこと」なのか「保存されても守られること」なのかで決まります。
       </p>
 
-      <h2>導入前に確かめておきたいこと</h2>
+      <h2 id="導入前に確かめておきたいこと">導入前に確かめておきたいこと</h2>
       <p>
         審査で「ZDR あり」と書く前に、少なくとも次の三点は確認しておくと安全です。
         使う機能が対象一覧に入っているか、使うモデルが Covered Models に当たらないか、そして契約を結んだ組織が、実際に API キーを発行している組織と同じか、です。
@@ -196,13 +229,27 @@
         比較するときは、各社の最新の公式ドキュメントと契約書を見比べてください。
       </p>
 
-      <h2>参考Webサイト</h2>
+      <h2 id="参考webサイト">参考Webサイト</h2>
       <ul>
         <li><a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">API and data retention（Claude Platform Docs）</a></li>
         <li><a href="https://code.claude.com/docs/en/zero-data-retention">Zero data retention（Claude Code Docs）</a></li>
         <li><a href="https://support.claude.com/en/articles/15425695">Covered Models に関するサポート記事（上記ドキュメントから案内されているもの）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-08-14-cloudflare-web-analytics/index.html">Cookieを使わないアクセス解析、Cloudflare Web Analyticsを静的サイトに入れる</a></li>
+        <li><a href="../2026-10-14-anthropic-scion-source-control/index.html">AnthropicがgitをやめてScionを作った理由</a></li>
+        <li><a href="../2026-08-20-anthropic-agent-best-practices/index.html">Anthropic公式記事に見るAIエージェント構築のベストプラクティス</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-11-23-ai-agent-tech-stack-2026/index.html">AIエージェントの技術スタックを本番案件の目線で整理する</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-12-30-claude-code-loops/index.html">Claude Codeのループを /goal とStopフックで作って比べた</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -210,5 +257,9 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

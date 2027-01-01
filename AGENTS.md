@@ -21,6 +21,10 @@
 ├── index.html              # トップページ（公開済みノートの一覧）
 ├── styles/
 │   └── site.css            # サイト共通スタイル
+├── scripts/
+│   ├── index.js            # 一覧の絞り込み
+│   ├── note.js             # コピーボタン・見出しリンク・古い情報の注意
+│   └── prism.js            # コードの色分け（PrismJS 1.30.0, MIT）
 ├── notes/
 │   ├── template/
 │   │   └── index.html      # 新規ノートのテンプレート
@@ -29,7 +33,8 @@
 │   └── <公開日-スラッグ>/    # 公開済みノート（例: 2026-06-28-foo/）
 │       └── index.html
 ├── tools/
-│   ├── check_consistency.py # index.html のカードと記事メタの一致を検査（CI で実行）
+│   ├── build.py            # 記事メタから一覧と記事の定型部分を生成
+│   ├── check_consistency.py # メタの不足と生成し忘れを検査（CI で実行）
 │   └── extract_article_text.py # 記事 HTML の本文を抽出（yomiyasu のリンター用の前処理）
 ├── AGENTS.md               # このファイル
 ├── README.md
@@ -38,10 +43,10 @@
 └── .gitignore
 ```
 
-> **カードと記事メタの二重管理について**: `index.html` のカードは記事 `<head>` の
-> `article:*` を手作業でコピーしたもので、実体が 2 箇所にある。公開済み記事の
-> 要約やタイトルを直したら `index.html` のカードも必ず同時に直すこと。
-> 忘れると `tools/check_consistency.py`（CI の `guardrails` ジョブ）が落ちる。
+> **生成する部分は手で直さない**: 手で書くのは記事本文と `<meta name="article:*">` だけ。
+> `index.html` の一覧と、記事の日付行・3行でわかる欄・目次・関連記事は
+> `python3 tools/build.py` が `<!-- gen:… -->` の間に書き出す。メタや見出しを直したら
+> 必ず実行する。忘れると `tools/check_consistency.py`（CI の `guardrails` ジョブ）が落ちる。
 
 ## 新しいノートを追加する手順
 
@@ -52,25 +57,25 @@ Ready for review に切り替え、マージ＝公開とする。
 1. ブランチ `claude/note-<slug>` を main から作成する。
 2. `notes/_drafts/<slug>.html` を `notes/template/index.html` を元に作成する。
    執筆中はここに置き、`index.html` からはリンクしない。
-3. **メタデータを記入する**: `<meta name="article:category">`（`web|security|tools|design|infra|ai|misc` から選択）、`<meta name="article:summary">`（80〜120文字）、`<meta name="article:tags">`（任意、カンマ区切り）。`<article>` 冒頭の `.note-meta` 内 `badge--<category>` クラスと、それを包む `.badge-link` の `?cat=<category>` も揃える。
+3. **メタデータを記入する**: `article:category`（`agent|model|aiops|web|security|tools|design|infra|misc`）、`article:summary`（80〜120文字）、`article:tags`（既存のタグを優先し3〜4個）、`article:verification`（`tested|partial|research`。実際にやった範囲だけを書く）、`article:usecase`、`article:point`（3つ）。任意で `article:series` / `article:series-order` / `article:asof` / `article:updated`。`.note-meta` のバッジもカテゴリに揃える。
 4. push して base `main` の **Draft PR** を作成し、この PR 上で内容をレビューする
    （この段階ではマージしない。修正は同じブランチにコミットする）。
 5. 上記「公開前の必須チェック」をすべて確認する。
 6. レビューが済んだら、同じブランチ上で `notes/<公開日-スラッグ>/index.html`
    （例: `notes/2026-06-28-slug/index.html`）へ移動する。下書き・公開とも 2 階層下なので相対パス（`../../`）の修正は不要。
-7. `index.html` の `.note-list` に新しい `<li class="note-card">` カードを追加する（記事メタを複製。詳細は `.claude/commands/publish.md` 参照）。
+7. `python3 tools/build.py` を実行し、一覧と記事の定型部分を生成する。
 8. 公開コミットを push し、PR を Draft から Ready for review に切り替える。
    マージ＝公開（`main` への直接 push は避け、PR 経由で公開する）。
 
 ## カテゴリ / 図解の方針
 
-- **カテゴリ**: `web`（Web開発）/ `security`（セキュリティ）/ `tools`（ツール・運用）/ `design`（設計・アーキテクチャ）/ `infra`（インフラ・CI/CD）/ `ai`（AI/機械学習）/ `misc`（その他）の7種。これは `styles/site.css` の `--cat-*` トークンと `.badge--*` クラスに一致する。新カテゴリを足す場合は両方を更新する。
+- **カテゴリ**: `agent`（AIエージェント・開発支援）/ `model`（AIモデル・基礎技術）/ `aiops`（AI運用・活用）/ `web` / `security` / `tools` / `design` / `infra` / `misc`。定義は `tools/build.py` の `CATEGORY_LABELS` と `styles/site.css` の `--cat-*`・`.badge--*`。増やすときは両方を直す。
 - **テーブル**: 基本のスタイルは `styles/site.css` の `article table` にあるので個別 CSS は不要。
   幅の広い表は `<div class="table-wrap">` で包むと、狭い画面で表だけ横スクロールする。
   `article table` に `display` は指定していない（指定すると `table-layout: fixed` を
   使っている既存記事が壊れるため）。
 - **図解**: 仕組み・関係・流れの説明には**インラインSVG**を第一選択にする（`.diagram` クラス、`currentColor`・`var(--color-*)` でテーマ追従、外部依存ゼロ）。フロー/シーケンス図など量が多い記事のみ Mermaid CDN を `<head>` で読み込む（テンプレのコメント参照）。
-- **シンタックスハイライト**: 必要な記事のみ Prism CDN を `<head>` で読み込む。不要な記事では読み込まない（依存ゼロを優先）。
+- **コード**: `<code class="language-xxx">` で言語を指定する。色分けは同梱の `scripts/prism.js` を使い、CDN は読み込まない。
 
 ### Claude Code コマンドでの自動化
 
@@ -105,7 +110,7 @@ Ready for review に切り替え、マージ＝公開とする。
 
 ## スタイル / 実装方針
 
-- ビルドツールは使わない素の静的 HTML / CSS。依存を増やさない。
+- 素の静的 HTML / CSS / JS。依存を増やさない。生成は標準ライブラリのみの `tools/build.py` で行い、生成結果もコミットする。
 - テンプレート・下書き（`notes/_drafts/<slug>.html`）・公開ノート
   （`notes/<slug>/index.html`）はいずれもルートから 2 階層下にあるため、
   CSS は一貫して `../../styles/site.css` を参照する（移動時のパス修正は不要）。

@@ -7,7 +7,12 @@
   <meta name="description" content="64bit Windows に「C:\Program Files」と「C:\Program Files (x86)」が両方ある理由を、32bit/64bit アプリの共存・WOW64・System32 と SysWOW64 の名前の逆転・環境変数まで初心者向けに解説する。">
   <meta name="article:category" content="tools">
   <meta name="article:summary" content="64bit Windows に「C:\Program Files」と「C:\Program Files (x86)」が2つある理由を、32bit/64bit アプリの共存・WOW64・System32 と SysWOW64 の名前の逆転まで初心者向けに解説。">
-  <meta name="article:tags" content="Windows,64bit,WOW64,Program Files,System32">
+  <meta name="article:tags" content="Windows">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="Windowsの32bit/64bitのパスで迷ったとき">
+  <meta name="article:point" content="Program Filesは64bit用、(x86)は32bit用">
+  <meta name="article:point" content="WOW64が32bitアプリのファイルとレジストリのアクセスを振り替える">
+  <meta name="article:point" content="System32が64bit用、SysWOW64が32bit用で名前が逆">
 
   <!-- CSSはルートから2階層下を参照。下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +30,44 @@
 
     <article>
       <h1>Program Files と Program Files (x86) はなぜ2つある？ — 32bit/64bit 共存の仕組み</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-07-21" data-stale-days="365">
         <a class="badge-link" href="../../index.html?cat=tools"><span class="badge badge--tools">ツール</span></a>
         <time datetime="2026-07-21">2026-07-21</time>
+        <span>情報の時点 2026-07-21</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Windows">#Windows</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>Program Filesは64bit用、(x86)は32bit用</li>
+          <li>WOW64が32bitアプリのファイルとレジストリのアクセスを振り替える</li>
+          <li>System32が64bit用、SysWOW64が32bit用で名前が逆</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>Windowsの32bit/64bitのパスで迷ったとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#まず結論-2つは-32bit用-と-64bit用-の置き場">まず結論：2つは「32bit用」と「64bit用」の置き場</a></li>
+          <li class="toc__h2"><a href="#前提知識-32bit-64bit-と-x86">前提知識：32bit / 64bit と「x86」</a></li>
+          <li class="toc__h2"><a href="#なぜ2つに分けるのか-同じアプリの-別バージョン-がぶつからないように">なぜ2つに分けるのか：同じアプリの「別バージョン」がぶつからないように</a></li>
+          <li class="toc__h2"><a href="#裏方の主役-wow64">裏方の主役：WOW64</a></li>
+          <li class="toc__h2"><a href="#もう一つの分裂-system32-と-syswow64-名前が逆">もう一つの分裂：System32 と SysWOW64（名前が逆！）</a></li>
+          <li class="toc__h2"><a href="#環境変数にも-x86-版がある">環境変数にも「(x86)」版がある</a></li>
+          <li class="toc__h2"><a href="#実際に確かめてみる">実際に確かめてみる</a></li>
+          <li class="toc__h2"><a href="#なぜ最近は気づきにくいのか">なぜ最近は気づきにくいのか</a></li>
+          <li class="toc__h2"><a href="#まとめ">まとめ</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         X（旧 Twitter）で、こんな趣旨の投稿を見かけました——「二〇代前半の若者は、
@@ -49,7 +84,7 @@
         必要な周辺知識を補足しながら初心者向けに解きほぐします。
       </p>
 
-      <h2>まず結論：2つは「32bit用」と「64bit用」の置き場</h2>
+      <h2 id="まず結論-2つは-32bit用-と-64bit用-の置き場">まず結論：2つは「32bit用」と「64bit用」の置き場</h2>
       <p>
         64bit 版の Windows には、アプリの標準的なインストール先が
         <strong>2つ</strong>用意されています。役割はきれいに分かれています。
@@ -65,7 +100,7 @@
         まずは、その前提となる「bit 数」と「x86」という言葉を整理します。
       </p>
 
-      <h2>前提知識：32bit / 64bit と「x86」</h2>
+      <h2 id="前提知識-32bit-64bit-と-x86">前提知識：32bit / 64bit と「x86」</h2>
       <p>
         ここでの <strong>bit 数</strong>は、大まかに言えば CPU が一度に扱える
         データやメモリアドレスの幅のことです。32bit では扱えるメモリ空間が
@@ -90,7 +125,7 @@
         と覚えると分かりやすいでしょう。
       </p>
 
-      <h2>なぜ2つに分けるのか：同じアプリの「別バージョン」がぶつからないように</h2>
+      <h2 id="なぜ2つに分けるのか-同じアプリの-別バージョン-がぶつからないように">なぜ2つに分けるのか：同じアプリの「別バージョン」がぶつからないように</h2>
       <p>
         64bit Windows は、64bit アプリだけでなく、昔ながらの 32bit アプリも
         動かせます。ここで問題になるのが、<strong>同じソフトの 32bit 版と
@@ -144,7 +179,7 @@
         <figcaption>図1: bit 数に応じてインストール先が分かれる。アクセント色が「素の」Program Files（64bit 用）。</figcaption>
       </figure>
 
-      <h2>裏方の主役：WOW64</h2>
+      <h2 id="裏方の主役-wow64">裏方の主役：WOW64</h2>
       <p>
         この「64bit Windows の上で 32bit アプリを動かす」仕掛けを担うのが
         <strong>WOW64</strong>（<strong>W</strong>indows 32-bit
@@ -160,7 +195,7 @@
         アプリ側のコードを書き換えずに済むのが利点です。
       </p>
 
-      <h2>もう一つの分裂：System32 と SysWOW64（名前が逆！）</h2>
+      <h2 id="もう一つの分裂-system32-と-syswow64-名前が逆">もう一つの分裂：System32 と SysWOW64（名前が逆！）</h2>
       <p>
         Program Files と同じ「32/64 の分裂」は、Windows 本体の
         システムフォルダにも起きています。ここには<strong>直感に反する
@@ -242,7 +277,7 @@
         <figcaption>図2: 名前は同じ「System32」でも、32bit アプリの要求は WOW64 が SysWOW64 へ付け替える。</figcaption>
       </figure>
 
-      <h2>環境変数にも「(x86)」版がある</h2>
+      <h2 id="環境変数にも-x86-版がある">環境変数にも「(x86)」版がある</h2>
       <p>
         フォルダのパスは、<strong>環境変数</strong>（OS が用意する変数）でも
         参照できます。Program Files 周りには、次のような変数があります。
@@ -269,13 +304,13 @@
         枝へ自動的に振り分けられます。
       </p>
 
-      <h2>実際に確かめてみる</h2>
+      <h2 id="実際に確かめてみる">実際に確かめてみる</h2>
       <p>
         自分の PC で確認するのも簡単です。エクスプローラのアドレス欄や
         コマンドプロンプトで、次を見てみてください（64bit Windows のみ、
         <code>(x86)</code> フォルダが存在します）。
       </p>
-      <pre><code>rem コマンドプロンプトで環境変数を表示
+      <pre><code class="language-batch">rem コマンドプロンプトで環境変数を表示
 echo %ProgramFiles%
 echo %ProgramFiles(x86)%
 echo %ProgramW6432%
@@ -290,7 +325,7 @@ dir "C:\Program Files (x86)"</code></pre>
         入ることが増えました。
       </p>
 
-      <h2>なぜ最近は気づきにくいのか</h2>
+      <h2 id="なぜ最近は気づきにくいのか">なぜ最近は気づきにくいのか</h2>
       <p>
         冒頭の X の投稿に戻ると、「若者が2つのフォルダに気づいていない」のには
         いくつか背景があります。
@@ -310,7 +345,7 @@ dir "C:\Program Files (x86)"</code></pre>
         アプリのトラブルを調べるときに、この知識が効いてきます。
       </p>
 
-      <h2>まとめ</h2>
+      <h2 id="まとめ">まとめ</h2>
       <ul>
         <li><code>Program Files</code> は 64bit 用、<code>Program Files (x86)</code>
           は 32bit 用。<strong>(x86) = 32bit</strong> の意。</li>
@@ -326,7 +361,7 @@ dir "C:\Program Files (x86)"</code></pre>
         この地層を思い出してみてください。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://learn.microsoft.com/en-us/windows/win32/winprog64/running-32-bit-applications">Running 32-bit Applications（WOW64 の概要 / Microsoft Learn）</a></li>
         <li><a href="https://learn.microsoft.com/en-us/windows/win32/winprog64/wow64-implementation-details">WOW64 Implementation Details（環境変数の一覧を含む / Microsoft Learn）</a></li>
@@ -335,6 +370,20 @@ dir "C:\Program Files (x86)"</code></pre>
         <li><a href="https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/compatibility-limitations-32-bit-programs-64-bit-system">Overview of the compatibility considerations for 32-bit programs on 64-bit Windows（Microsoft Learn）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-12-30-claude-code-loops/index.html">Claude Codeのループを /goal とStopフックで作って比べた</a></li>
+        <li><a href="../2026-08-20-google-drive-vs-s3/index.html">スマホの写真の保存先、Google DriveとAmazon S3を比較する</a></li>
+        <li><a href="../2026-08-15-tqdm-deep-learning/index.html">tqdmで深層学習の学習ループを可視化する</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-07-16-rasci-framework/index.html">内製開発を検討するときの RASCI フレームワーク — 「誰が何に責任を持つか」を1枚の表で決める</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-07-22-genai-adoption-metrics/index.html">生成AI活用レベルはどう測る？ 内製開発の事業会社が押さえたい代表的な指標</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -342,5 +391,9 @@ dir "C:\Program Files (x86)"</code></pre>
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

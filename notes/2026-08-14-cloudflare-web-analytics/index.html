@@ -7,7 +7,12 @@
   <meta name="description" content="GitHub Pages のような静的サイトのアクセス数を測る手段として Cloudflare Web Analytics を調べた。ビーコンの仕組み、Cookie なしで訪問数を数える理屈、広告ブロッカーやサンプリングの限界までまとめる。">
   <meta name="article:category" content="tools">
   <meta name="article:summary" content="GitHub Pages にはアクセス解析が付いてこない。Cookie も同意バナーも要らない Cloudflare Web Analytics を、ビーコンの仕組みから訪問数の数え方、広告ブロッカーやサンプリングという弱点まで整理する。">
-  <meta name="article:tags" content="Cloudflare,アクセス解析,GitHub Pages,プライバシー,Core Web Vitals">
+  <meta name="article:tags" content="Cloudflare,プライバシー,GitHub Pages">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="静的サイトに軽いアクセス解析を入れるとき">
+  <meta name="article:point" content="Cookieを使わず、scriptを1行貼るだけで入る">
+  <meta name="article:point" content="訪問数や表示速度は見えるが、正確な実数は期待しない">
+  <meta name="article:point" content="個別の回遊追跡が要るなら別の道具を選ぶ">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +30,42 @@
 
     <article>
       <h1>Cookieを使わないアクセス解析、Cloudflare Web Analyticsを静的サイトに入れる</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-08-14" data-stale-days="365">
         <a class="badge-link" href="../../index.html?cat=tools"><span class="badge badge--tools">ツール</span></a>
         <time datetime="2026-08-14">2026-08-14</time>
+        <span>情報の時点 2026-08-14</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Cloudflare">#Cloudflare</a></li><li><a href="../../index.html?tag=%E3%83%97%E3%83%A9%E3%82%A4%E3%83%90%E3%82%B7%E3%83%BC">#プライバシー</a></li><li><a href="../../index.html?tag=GitHub%20Pages">#GitHub Pages</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>Cookieを使わず、scriptを1行貼るだけで入る</li>
+          <li>訪問数や表示速度は見えるが、正確な実数は期待しない</li>
+          <li>個別の回遊追跡が要るなら別の道具を選ぶ</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>静的サイトに軽いアクセス解析を入れるとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#何をするサービスなのか">何をするサービスなのか</a></li>
+          <li class="toc__h2"><a href="#ビーコンが動く流れ">ビーコンが動く流れ</a></li>
+          <li class="toc__h2"><a href="#cookieなしでどうやって訪問数を数えるのか">Cookieなしでどうやって訪問数を数えるのか</a></li>
+          <li class="toc__h2"><a href="#github-pagesへの入れ方">GitHub Pagesへの入れ方</a></li>
+          <li class="toc__h2"><a href="#ダッシュボードで見られるもの">ダッシュボードで見られるもの</a></li>
+          <li class="toc__h2"><a href="#期待しすぎないほうがいいところ">期待しすぎないほうがいいところ</a></li>
+          <li class="toc__h2"><a href="#他の選択肢と比べてどうか">他の選択肢と比べてどうか</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         GitHub Pages でサイトを公開すると、そのうち「で、これ誰か読んでるの？」が気になってくる。
@@ -51,7 +84,7 @@
         「何が測れないか」を整理する。
       </p>
 
-      <h2>何をするサービスなのか</h2>
+      <h2 id="何をするサービスなのか">何をするサービスなのか</h2>
       <p>
         ひとことで言うと、ページに JavaScript を1行貼ると閲覧数と表示速度を集計してくれるサービス。
         Cloudflare の公式ドキュメントは「訪問者の個人データを収集しない」と明記していて、
@@ -64,7 +97,7 @@
         GitHub Pages のように配信そのものは他社に任せたままでも、計測だけ借りられる。
       </p>
 
-      <h2>ビーコンが動く流れ</h2>
+      <h2 id="ビーコンが動く流れ">ビーコンが動く流れ</h2>
       <p>
         計測を担うのは <code>beacon.min.js</code> という小さなスクリプト。ブラウザが記事ページを
         読み込むと、このスクリプトが Performance API（ブラウザが持つ表示性能の計測 API）から
@@ -125,7 +158,7 @@
         そもそも数に入らない。後述する広告ブロッカーの話もここから来ている。
       </p>
 
-      <h2>Cookieなしでどうやって訪問数を数えるのか</h2>
+      <h2 id="cookieなしでどうやって訪問数を数えるのか">Cookieなしでどうやって訪問数を数えるのか</h2>
       <p>
         一番おもしろいのがこの部分だと思う。普通のアクセス解析は Cookie に ID を書き込んで
         「同じ人が戻ってきた」を判定する。Cloudflare はそれをやらない。
@@ -189,7 +222,7 @@
         画像や CSS の取得はカウントされない。
       </p>
 
-      <h2>GitHub Pagesへの入れ方</h2>
+      <h2 id="github-pagesへの入れ方">GitHub Pagesへの入れ方</h2>
       <p>
         手順自体は拍子抜けするほど短い。Cloudflare ダッシュボードの Web Analytics を開き、
         Add a site から計測したいホスト名（<code>ユーザー名.github.io</code> や独自ドメイン）を
@@ -197,7 +230,7 @@
         <code>&lt;/body&gt;</code> の直前に貼る。形はこうなる。
       </p>
 
-      <pre><code class="language-html">&lt;!-- Cloudflare Web Analytics --&gt;
+      <pre><code class="language-markup">&lt;!-- Cloudflare Web Analytics --&gt;
 &lt;script defer src="https://static.cloudflareinsights.com/beacon.min.js"
         data-cf-beacon='{"token": "YOUR_TOKEN"}'&gt;&lt;/script&gt;
 &lt;!-- End Cloudflare Web Analytics --&gt;
@@ -221,7 +254,7 @@
         素の静的サイトなら気にしなくていい。
       </p>
 
-      <h2>ダッシュボードで見られるもの</h2>
+      <h2 id="ダッシュボードで見られるもの">ダッシュボードで見られるもの</h2>
       <p>
         訪問数と閲覧数に加えて、ページ別・リファラ別・国別・ブラウザ別といった内訳が並ぶ。
         アクセス解析としては標準的な顔ぶれで、目新しさはない。
@@ -234,7 +267,7 @@
         こちらは本当の閲覧環境の分布が見える。
       </p>
 
-      <h2>期待しすぎないほうがいいところ</h2>
+      <h2 id="期待しすぎないほうがいいところ">期待しすぎないほうがいいところ</h2>
       <p>
         便利なぶん、数字の性質は理解して使いたい。導入前に知っておきたい点を挙げる。
       </p>
@@ -254,7 +287,7 @@
         ただし GitHub Pages はアクセスログを利用者に見せてくれないので、その道は最初から塞がっている。
       </p>
 
-      <h2>他の選択肢と比べてどうか</h2>
+      <h2 id="他の選択肢と比べてどうか">他の選択肢と比べてどうか</h2>
       <p>
         同じ枠には GA4、Plausible、GoatCounter あたりが並ぶ。GA4 は取れる情報が桁違いに多い代わり、
         Cookie を使うのでプライバシーポリシーや同意まわりの検討が付いてくるし、
@@ -270,7 +303,7 @@
         個人の技術ノートの用途はたいていそこに収まるはず。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://developers.cloudflare.com/web-analytics/about/">Cloudflare Docs: Cloudflare Web Analytics（概要）</a></li>
         <li><a href="https://developers.cloudflare.com/web-analytics/get-started/">Cloudflare Docs: Get started（手動セットアップの手順）</a></li>
@@ -283,6 +316,20 @@
         <li><a href="https://www.goatcounter.com/">GoatCounter（プライバシー重視の代替サービス）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-11-24-genai-zdr/index.html">生成AIのZDR（ゼロデータ保持）で何が保証されるのか</a></li>
+        <li><a href="../2026-07-07-cloudflare-monetization-gateway/index.html">Cloudflare「Monetization Gateway」徹底解説 — Webページ・APIを&quot;アクセス課金&quot;できる基盤と競合比較</a></li>
+        <li><a href="../2026-12-30-claude-code-loops/index.html">Claude Codeのループを /goal とStopフックで作って比べた</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-08-14-cerebras-wafer-scale/index.html">GPT-5.6 Sol Ultrafastを支えるCerebras、ウェハーを切らないAIチップの話</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-08-15-tqdm-deep-learning/index.html">tqdmで深層学習の学習ループを可視化する</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -290,5 +337,9 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

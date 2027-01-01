@@ -5,9 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>画像分類のデファクトスタンダード — CNN から ViT・基盤モデルまで — tech-memo</title>
   <meta name="description" content="画像分類に使える技術の見取り図。AlexNet 以降の歴史、転移学習という標準ワークフロー、ResNet・ViT などの定番モデル、CLIP・DINOv2 といった基盤モデルまで初心者向けに解説。">
-  <meta name="article:category" content="ai">
+  <meta name="article:category" content="model">
   <meta name="article:summary" content="画像分類の「いま標準とされる技術」を整理。深層学習に至る歴史、事前学習＋転移学習という定番ワークフロー、ResNet・ViT・timm などの定番、CLIP・DINOv2 のようなゼロショット分類まで初心者向けに解説。">
-  <meta name="article:tags" content="画像分類,深層学習,転移学習,基盤モデル">
+  <meta name="article:tags" content="画像認識,基盤モデル,転移学習,深層学習">
+  <meta name="article:verification" content="partial">
+  <meta name="article:usecase" content="画像分類を作り始めるときの定番の確認">
+  <meta name="article:point" content="定番はPyTorchとtimm/torchvisionで事前学習済みモデルを転移学習する">
+  <meta name="article:point" content="ラベルが無いうちはCLIPのゼロショット分類を先に試せる">
+  <meta name="article:point" content="ゼロから学習することはほぼ無い">
+  <meta name="article:series" content="画像認識を順に読む">
+  <meta name="article:series-order" content="2">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +32,46 @@
 
     <article>
       <h1>画像分類のデファクトスタンダード — CNN から ViT・基盤モデルまで</h1>
-      <p class="note-meta">
-        <a class="badge-link" href="../../index.html?cat=ai"><span class="badge badge--ai">AI</span></a>
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-07-02" data-stale-days="180">
+        <a class="badge-link" href="../../index.html?cat=model"><span class="badge badge--model">AIモデル・基礎技術</span></a>
         <time datetime="2026-07-02">2026-07-02</time>
+        <span>情報の時点 2026-07-02</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=%E7%94%BB%E5%83%8F%E8%AA%8D%E8%AD%98">#画像認識</a></li><li><a href="../../index.html?tag=%E5%9F%BA%E7%9B%A4%E3%83%A2%E3%83%87%E3%83%AB">#基盤モデル</a></li><li><a href="../../index.html?tag=%E8%BB%A2%E7%A7%BB%E5%AD%A6%E7%BF%92">#転移学習</a></li><li><a href="../../index.html?tag=%E6%B7%B1%E5%B1%A4%E5%AD%A6%E7%BF%92">#深層学習</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>定番はPyTorchとtimm/torchvisionで事前学習済みモデルを転移学習する</li>
+          <li>ラベルが無いうちはCLIPのゼロショット分類を先に試せる</li>
+          <li>ゼロから学習することはほぼ無い</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>画像分類を作り始めるときの定番の確認</dd><dt>検証</dt><dd>一部を手元で確認</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#画像分類とはどんなタスクか">画像分類とはどんなタスクか</a></li>
+          <li class="toc__h2"><a href="#歴史の見取り図-手作り特徴量から基盤モデルへ">歴史の見取り図 — 手作り特徴量から基盤モデルへ</a></li>
+          <li class="toc__h3"><a href="#補足-各時代の代表モデルをもう少しだけ">補足: 各時代の代表モデルをもう少しだけ</a></li>
+          <li class="toc__h2"><a href="#デファクトその1-事前学習-転移学習-というワークフロー">デファクトその1: 「事前学習＋転移学習」というワークフロー</a></li>
+          <li class="toc__h2"><a href="#デファクトその2-定番モデル">デファクトその2: 定番モデル</a></li>
+          <li class="toc__h2"><a href="#デファクトその3-ツールとエコシステム">デファクトその3: ツールとエコシステム</a></li>
+          <li class="toc__h2"><a href="#新しい選択肢-基盤モデルとゼロショット分類">新しい選択肢: 基盤モデルとゼロショット分類</a></li>
+          <li class="toc__h3"><a href="#clip-テキストと画像を同じ土俵に載せる">CLIP — テキストと画像を同じ土俵に載せる</a></li>
+          <li class="toc__h3"><a href="#dinov2-ラベルなしで学んだ-万能の眼">DINOv2 — ラベルなしで学んだ「万能の眼」</a></li>
+          <li class="toc__h2"><a href="#結局どれを使う-状況別の定石">結局どれを使う？ — 状況別の定石</a></li>
+          <li class="toc__h2"><a href="#まとめ">まとめ</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         「この画像は猫か、犬か」を当てる<strong>画像分類（Image
@@ -49,7 +88,7 @@
         公式情報で最新状況を確認してください。
       </p>
 
-      <h2>画像分類とはどんなタスクか</h2>
+      <h2 id="画像分類とはどんなタスクか">画像分類とはどんなタスクか</h2>
       <p>
         画像分類は、<strong>画像1枚に対してラベル（クラス）を1つ以上
         割り当てる</strong>タスクです。「どこに写っているか」は問わない点で、
@@ -62,7 +101,7 @@
         あります。
       </p>
 
-      <h2>歴史の見取り図 — 手作り特徴量から基盤モデルへ</h2>
+      <h2 id="歴史の見取り図-手作り特徴量から基盤モデルへ">歴史の見取り図 — 手作り特徴量から基盤モデルへ</h2>
       <p>
         現在の標準を理解する近道は、大きな転換点を3つ押さえることです。
       </p>
@@ -131,7 +170,7 @@
         <figcaption>図1: 画像分類の大きな流れ。2012年の AlexNet で深層学習へ転換し、2020年前後から Transformer 系と基盤モデルが加わった（年は代表的な発表時期の目安）。</figcaption>
       </figure>
 
-      <h3>補足: 各時代の代表モデルをもう少しだけ</h3>
+      <h3 id="補足-各時代の代表モデルをもう少しだけ">補足: 各時代の代表モデルをもう少しだけ</h3>
       <ul>
         <li><strong>AlexNet（2012年ごろ）</strong>：GPU を使った深層 CNN で
           ILSVRC を制し、深層学習ブームの引き金になった記念碑的モデル。</li>
@@ -151,7 +190,7 @@
           逆輸入し、「CNN もまだ強い」ことを示したモデル。</li>
       </ul>
 
-      <h2>デファクトその1: 「事前学習＋転移学習」というワークフロー</h2>
+      <h2 id="デファクトその1-事前学習-転移学習-というワークフロー">デファクトその1: 「事前学習＋転移学習」というワークフロー</h2>
       <p>
         モデル名の前に、まず<strong>使い方の標準</strong>を押さえます。
         現在、自分のタスクのために画像分類モデルを<strong>ゼロから学習する
@@ -220,7 +259,7 @@
         <figcaption>図2: 事前学習＋転移学習。特徴抽出部を流用し、最後の分類層を自分のクラス数に付け替えて追加学習するのが定番。</figcaption>
       </figure>
 
-      <h2>デファクトその2: 定番モデル</h2>
+      <h2 id="デファクトその2-定番モデル">デファクトその2: 定番モデル</h2>
       <p>
         次に「どのモデル（アーキテクチャ）を選ぶか」です。役割別に
         定番を挙げます。
@@ -246,7 +285,7 @@
         必要に応じて乗り換えるのが定石です。
       </p>
 
-      <h2>デファクトその3: ツールとエコシステム</h2>
+      <h2 id="デファクトその3-ツールとエコシステム">デファクトその3: ツールとエコシステム</h2>
       <p>
         実装面のデファクトはかなりはっきりしています。
       </p>
@@ -269,7 +308,7 @@
         一連の流れの動作を確認。実行には学習済み重みの初回ダウンロードが
         発生します）。
       </p>
-      <pre><code># torchvision で学習済み ResNet-50 を使った画像分類
+      <pre><code class="language-python"># torchvision で学習済み ResNet-50 を使った画像分類
 import torch
 from PIL import Image
 from torchvision.models import resnet50, ResNet50_Weights
@@ -293,7 +332,7 @@ for p, idx in zip(top5.values[0], top5.indices[0]):
         timm を使うと、同じ書き方のまま 1,000 種類超のモデルを
         切り替えられます。転移学習の起点にも便利です。
       </p>
-      <pre><code># timm: モデル名を変えるだけで ViT でも ConvNeXt でも同じ書き方
+      <pre><code class="language-python"># timm: モデル名を変えるだけで ViT でも ConvNeXt でも同じ書き方
 import timm
 
 # num_classes を指定すると分類層が自分のクラス数に付け替わる（転移学習の起点）
@@ -304,7 +343,7 @@ model.eval()
 cfg = timm.data.resolve_model_data_config(model)
 transform = timm.data.create_transform(**cfg, is_training=False)</code></pre>
 
-      <h2>新しい選択肢: 基盤モデルとゼロショット分類</h2>
+      <h2 id="新しい選択肢-基盤モデルとゼロショット分類">新しい選択肢: 基盤モデルとゼロショット分類</h2>
       <p>
         ここまでの「事前学習＋転移学習」に加えて、近年は<strong>基盤モデル
         （foundation model）</strong>という選択肢が加わりました。
@@ -312,7 +351,7 @@ transform = timm.data.create_transform(**cfg, is_training=False)</code></pre>
         画像分類で特に重要なのが次の2つです。
       </p>
 
-      <h3>CLIP — テキストと画像を同じ土俵に載せる</h3>
+      <h3 id="clip-テキストと画像を同じ土俵に載せる">CLIP — テキストと画像を同じ土俵に載せる</h3>
       <p>
         <strong>CLIP</strong>（OpenAI、2021年ごろ）は、大量の
         「画像とその説明文」のペアから、<strong>画像とテキストを同じ
@@ -368,7 +407,7 @@ transform = timm.data.create_transform(**cfg, is_training=False)</code></pre>
         <figcaption>図3: CLIP のゼロショット分類。画像とクラス名のテキストを同じ空間のベクトルにして、いちばん似ているクラスを選ぶ。</figcaption>
       </figure>
 
-      <h3>DINOv2 — ラベルなしで学んだ「万能の眼」</h3>
+      <h3 id="dinov2-ラベルなしで学んだ-万能の眼">DINOv2 — ラベルなしで学んだ「万能の眼」</h3>
       <p>
         <strong>DINOv2</strong>（Meta、2023年ごろ）は、ラベルなしの大量画像から
         <strong>自己教師あり学習</strong>で画像の特徴表現を学んだモデルです。
@@ -378,7 +417,7 @@ transform = timm.data.create_transform(**cfg, is_training=False)</code></pre>
         という、基盤モデル時代の使い方を象徴する存在です。
       </p>
 
-      <h2>結局どれを使う？ — 状況別の定石</h2>
+      <h2 id="結局どれを使う-状況別の定石">結局どれを使う？ — 状況別の定石</h2>
       <ul>
         <li><strong>ラベル付きデータがまだ無い</strong>：CLIP 系の
           <strong>ゼロショット分類</strong>をまず試す。クラス名を工夫する
@@ -394,7 +433,7 @@ transform = timm.data.create_transform(**cfg, is_training=False)</code></pre>
           （商用可否）と、事前学習データに由来する偏りの影響を確認すること。</li>
       </ul>
 
-      <h2>まとめ</h2>
+      <h2 id="まとめ">まとめ</h2>
       <p>
         画像分類のデファクトスタンダードは、一言でいえば
         「<strong>PyTorch ＋ timm/torchvision で、ImageNet などで事前学習済みの
@@ -410,7 +449,7 @@ transform = timm.data.create_transform(**cfg, is_training=False)</code></pre>
         ゼロショットとの比較へ進むと、この分野の全体像が体感できるはずです。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://github.com/huggingface/pytorch-image-models">timm（pytorch-image-models）公式リポジトリ</a></li>
         <li><a href="https://github.com/pytorch/vision">torchvision（PyTorch 公式ビジョンライブラリ）</a></li>
@@ -418,6 +457,26 @@ transform = timm.data.create_transform(**cfg, is_training=False)</code></pre>
         <li><a href="https://github.com/facebookresearch/dinov2">DINOv2 公式リポジトリ（Meta AI Research）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>シリーズ「画像認識を順に読む」</h2>
+      <ol>
+        <li><a href="../2026-07-01-yolo-history-and-latest-models/index.html">画像認識における YOLO の歴史と最新モデル — 一段階検出器のすすみ方</a></li>
+        <li><strong aria-current="page">画像分類のデファクトスタンダード — CNN から ViT・基盤モデルまで</strong></li>
+        <li><a href="../2026-07-02-dinov2-explained/index.html">DINOv2 とは — ラベルもテキストも使わずに学ぶ「万能の視覚特徴」</a></li>
+      </ol>
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-09-27-transformer-basics/index.html">生成AIの土台になった論文、Transformerの仕組みをやさしく解説する</a></li>
+        <li><a href="../2026-08-15-tqdm-deep-learning/index.html">tqdmで深層学習の学習ループを可視化する</a></li>
+        <li><a href="../2026-09-23-jev-ai-decision-model/index.html">急に見かけるようになった「Jev」の正体、文章を書かないAIモデルを調べてみた</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-07-02-dinov2-explained/index.html">DINOv2 とは — ラベルもテキストも使わずに学ぶ「万能の視覚特徴」</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-07-02-nextjs-basics/index.html">Next.js 入門 — React を「実際に公開できる Web サイト」にするフレームワーク</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -425,5 +484,9 @@ transform = timm.data.create_transform(**cfg, is_training=False)</code></pre>
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

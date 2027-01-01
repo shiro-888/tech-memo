@@ -30,9 +30,11 @@ argument-hint: <トピック（書いてほしい題材）>
    - `<html lang="ja">` を維持。CSS は `../../styles/site.css`（ルートから2階層下）。
    - **メタデータを必ず差し替える**:
      - `<meta name="article:category">`: 値はトピックに合わせて
-       `web | security | tools | design | infra | ai | misc` から選ぶ（`misc` は最終手段）。
+       `agent | model | aiops | web | security | tools | design | infra | misc` から選ぶ（`misc` は最終手段）。
      - `<meta name="article:summary">`: トップカードに出る紹介文。80〜120文字目安。
-     - `<meta name="article:tags">`: 任意。カンマ区切り（例: `pre-commit,gitleaks,CI`）。
+     - `<meta name="article:verification">` / `article:usecase` / `article:point`（3つ）: テンプレートのコメントに従う。
+       検証の度合いは実際にやった範囲だけを書く。
+     - `<meta name="article:tags">`: 任意。既存のタグを優先する。カンマ区切り（例: `pre-commit,gitleaks,CI`）。
      - 記事冒頭の `.note-meta` 内の `badge badge--<category>` クラスも `article:category` と揃える。
        バッジは同カテゴリの一覧へのリンクになっているので、`href` の `?cat=` も揃える:
        `<a class="badge-link" href="../../index.html?cat=<category>"><span class="badge badge--<category>">表示名</span></a>`
@@ -48,7 +50,7 @@ argument-hint: <トピック（書いてほしい題材）>
    - **図解**: 仕組み・関係・流れの説明には積極的に図を使う。
      - 第一選択は**インラインSVG**（`.diagram` クラス、`currentColor`・`var(--color-*)` でテーマ追従）。
      - フロー/シーケンス図など量が多いときは Mermaid を使い、`<head>` の Mermaid CDN コメントを外す。
-     - シンタックスハイライトが必要なら Prism CDN コメントを外す。不要な記事では読み込まない。
+     - コードは `<code class="language-xxx">` で言語を指定する（色分けは公開時に自動で読み込まれる）。
    - **書き上げたら `writing-guide` の禁止リストと照合してセルフレビュー**する。
      太字・ダッシュ区切りの多用、「〜することができます」「〜を活用する」「〜についてご紹介します」、
      体言止めの連続、均等網羅リストなどが残っていないか確認し、見つけたら直す。

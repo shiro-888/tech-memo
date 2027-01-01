@@ -29,13 +29,24 @@ class ArticleText(HTMLParser):
         self.in_article = False
         self.skip_depth = 0
         self.in_pre = False
+        self.generated = False
         self.parts = []
 
     def _break(self):
         if self.parts and not self.parts[-1].endswith("\n"):
             self.parts.append("\n")
 
+    def handle_comment(self, data):
+        # tools/build.py の生成ブロックは推敲の対象にしない
+        mark = data.strip()
+        if mark.startswith("gen:"):
+            self.generated = True
+        elif mark.startswith("/gen:"):
+            self.generated = False
+
     def handle_starttag(self, tag, attrs):
+        if self.generated:
+            return
         if tag == "article":
             self.in_article = True
             return
@@ -63,6 +74,8 @@ class ArticleText(HTMLParser):
             self._break()
 
     def handle_endtag(self, tag):
+        if self.generated:
+            return
         if tag == "article":
             self.in_article = False
             return
@@ -82,7 +95,7 @@ class ArticleText(HTMLParser):
             self.parts.append("`")
 
     def handle_data(self, data):
-        if not self.in_article or self.skip_depth:
+        if not self.in_article or self.skip_depth or self.generated:
             return
         if self.in_pre:
             self.parts.append(data)

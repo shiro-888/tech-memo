@@ -5,9 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MLOps 入門 — 機械学習を「作って終わり」にしない考え方と主要ツール — tech-memo</title>
   <meta name="description" content="機械学習システムを継続的に運用する MLOps の考え方と主要ツールを、DevOps との違いやデータドリフトなどの周辺知識を補足しながら、データサイエンティスト以外のエンジニアにも分かるよう整理した技術ノート。">
-  <meta name="article:category" content="ai">
+  <meta name="article:category" content="aiops">
   <meta name="article:summary" content="MLOps を、通常のソフトウェア開発との違い（コード＋データ＋モデル）から、ML ライフサイクル・自動化・監視・主要ツールまで、データサイエンティスト以外のエンジニアにも分かるよう周辺知識つきで解説。">
-  <meta name="article:tags" content="MLOps,機械学習,DevOps,モデル運用,データドリフト">
+  <meta name="article:tags" content="MLOps,機械学習,CI">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="MLOpsの全体像とツールの分類を引くとき">
+  <meta name="article:point" content="管理対象はコード、データ、モデルの3つ">
+  <meta name="article:point" content="自動化、監視、再学習のループを回し続ける">
+  <meta name="article:point" content="ツールは一度にそろえず、困った所から1つずつ入れる">
+  <meta name="article:series" content="MLOps">
+  <meta name="article:series-order" content="1">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +32,52 @@
 
     <article>
       <h1>MLOps 入門 — 機械学習を「作って終わり」にしない考え方と主要ツール</h1>
-      <p class="note-meta">
-        <a class="badge-link" href="../../index.html?cat=ai"><span class="badge badge--ai">AI</span></a>
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-07-07" data-stale-days="180">
+        <a class="badge-link" href="../../index.html?cat=aiops"><span class="badge badge--aiops">AI運用・活用</span></a>
         <time datetime="2026-07-07">2026-07-07</time>
+        <span>情報の時点 2026-07-07</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=MLOps">#MLOps</a></li><li><a href="../../index.html?tag=%E6%A9%9F%E6%A2%B0%E5%AD%A6%E7%BF%92">#機械学習</a></li><li><a href="../../index.html?tag=CI">#CI</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>管理対象はコード、データ、モデルの3つ</li>
+          <li>自動化、監視、再学習のループを回し続ける</li>
+          <li>ツールは一度にそろえず、困った所から1つずつ入れる</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>MLOpsの全体像とツールの分類を引くとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#なぜ-mlops-が必要なのか-普通のソフトウェアとの違い">なぜ MLOps が必要なのか — 普通のソフトウェアとの違い</a></li>
+          <li class="toc__h2"><a href="#mlops-は-devops-の機械学習版">MLOps は DevOps の機械学習版</a></li>
+          <li class="toc__h2"><a href="#ml-ライフサイクルの全体像">ML ライフサイクルの全体像</a></li>
+          <li class="toc__h2"><a href="#mlops-を支える4つの考え方">MLOps を支える4つの考え方</a></li>
+          <li class="toc__h3"><a href="#1-すべてをバージョン管理する">1. すべてをバージョン管理する</a></li>
+          <li class="toc__h3"><a href="#2-パイプラインを自動化する">2. パイプラインを自動化する</a></li>
+          <li class="toc__h3"><a href="#3-継続的に監視する">3. 継続的に監視する</a></li>
+          <li class="toc__h3"><a href="#4-再学習でモデルを更新し続ける">4. 再学習でモデルを更新し続ける</a></li>
+          <li class="toc__h2"><a href="#主要ツールをカテゴリ別に整理する">主要ツールをカテゴリ別に整理する</a></li>
+          <li class="toc__h3"><a href="#実験管理-experiment-tracking">実験管理（Experiment Tracking）</a></li>
+          <li class="toc__h3"><a href="#ワークフロー-パイプライン">ワークフロー／パイプライン</a></li>
+          <li class="toc__h3"><a href="#データ-特徴量の管理">データ・特徴量の管理</a></li>
+          <li class="toc__h3"><a href="#モデルのデプロイ-サービング">モデルのデプロイ／サービング</a></li>
+          <li class="toc__h3"><a href="#モニタリング">モニタリング</a></li>
+          <li class="toc__h3"><a href="#統合プラットフォーム-クラウド">統合プラットフォーム（クラウド）</a></li>
+          <li class="toc__h2"><a href="#小さく始めるには">小さく始めるには</a></li>
+          <li class="toc__h2"><a href="#まとめ">まとめ</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         機械学習（ML）のモデルは、精度の良いものを一度作れば終わり——ではありません。
@@ -49,7 +94,7 @@
         読み進められるはずです。
       </p>
 
-      <h2>なぜ MLOps が必要なのか — 普通のソフトウェアとの違い</h2>
+      <h2 id="なぜ-mlops-が必要なのか-普通のソフトウェアとの違い">なぜ MLOps が必要なのか — 普通のソフトウェアとの違い</h2>
       <p>
         まず押さえたいのは、機械学習システムが<strong>普通のソフトウェア開発とは
         管理すべき対象が増える</strong>という点です。通常の開発で追いかけるのは
@@ -79,7 +124,7 @@
         従来のソフトウェアより一段ハードルが上がるわけです。
       </p>
 
-      <h2>MLOps は DevOps の機械学習版</h2>
+      <h2 id="mlops-は-devops-の機械学習版">MLOps は DevOps の機械学習版</h2>
       <p>
         MLOps の発想の土台は、Web 系のエンジニアにはおなじみの
         <strong>DevOps</strong>です。DevOps が「開発（Dev）と運用（Ops）を
@@ -104,7 +149,7 @@
         すでに CI/CD に馴染みがあるなら、その延長線上で理解できます。
       </p>
 
-      <h2>ML ライフサイクルの全体像</h2>
+      <h2 id="ml-ライフサイクルの全体像">ML ライフサイクルの全体像</h2>
       <p>
         MLOps が扱う一連の流れ（ライフサイクル）は、大きく次のように回ります。
         ポイントは、これが一方通行ではなく<strong>ぐるりと循環するループ</strong>
@@ -161,20 +206,20 @@
         重視されます（後述の Feature Store はこのための仕組みです）。
       </p>
 
-      <h2>MLOps を支える4つの考え方</h2>
+      <h2 id="mlops-を支える4つの考え方">MLOps を支える4つの考え方</h2>
       <p>
         ツールの名前を覚える前に、通底する原則を押さえておくと迷いません。
         どのツールも、突き詰めれば次のどれかを実現するための道具です。
       </p>
 
-      <h3>1. すべてをバージョン管理する</h3>
+      <h3 id="1-すべてをバージョン管理する">1. すべてをバージョン管理する</h3>
       <p>
         コードだけでなく<strong>データとモデルにもバージョンを付ける</strong>のが
         MLOps の基本です。「このモデルは、どのコードで、どのデータから作られたか」
         を後から正確にたどれる状態にしておくことで、再現性と説明責任
         （なぜこの予測をしたのかを追える）を確保します。</p>
 
-      <h3>2. パイプラインを自動化する</h3>
+      <h3 id="2-パイプラインを自動化する">2. パイプラインを自動化する</h3>
       <p>
         データ準備から学習・評価・デプロイまでの一連の手順を、手作業の
         ノートブック実行ではなく<strong>再実行可能なパイプライン</strong>として
@@ -182,7 +227,7 @@
         順番につないだ「処理の流れ」のこと。同じ入力からいつでも同じ手順を
         再現でき、一部だけ差し替えるのも容易になります。</p>
 
-      <h3>3. 継続的に監視する</h3>
+      <h3 id="3-継続的に監視する">3. 継続的に監視する</h3>
       <p>
         本番のモデルは放っておくと精度が落ちます。その主犯が
         <strong>データドリフト</strong>です。<strong>用語補足：</strong>
@@ -192,13 +237,13 @@
         学んだモデルは的外れになっていきます。だからこそ、精度や入力データの
         変化を継続的に監視することが欠かせません。</p>
 
-      <h3>4. 再学習でモデルを更新し続ける</h3>
+      <h3 id="4-再学習でモデルを更新し続ける">4. 再学習でモデルを更新し続ける</h3>
       <p>
         監視でドリフトや精度低下を検知したら、<strong>新しいデータで再学習</strong>
         してモデルを差し替えます。これを安全に、できれば自動で回せる状態にするのが
         MLOps のゴールの一つ。図1のループが回り続けるイメージです。</p>
 
-      <h2>主要ツールをカテゴリ別に整理する</h2>
+      <h2 id="主要ツールをカテゴリ別に整理する">主要ツールをカテゴリ別に整理する</h2>
       <p>
         MLOps ツールは数が多く、全体像がつかみにくいのが難点です。
         ここでは「ライフサイクルのどこを助けるか」で分類して、代表的な
@@ -206,7 +251,7 @@
         名前を知っておく</strong>くらいで十分です。
       </p>
 
-      <h3>実験管理（Experiment Tracking）</h3>
+      <h3 id="実験管理-experiment-tracking">実験管理（Experiment Tracking）</h3>
       <p>
         試行錯誤した設定と結果（精度など）を記録・比較する道具です。
         「どの条件が一番良かったか」を後から見返せます。
@@ -218,7 +263,7 @@
           強い SaaS。ダッシュボードが使いやすい。</li>
       </ul>
 
-      <h3>ワークフロー／パイプライン</h3>
+      <h3 id="ワークフロー-パイプライン">ワークフロー／パイプライン</h3>
       <p>
         前処理・学習・評価といった処理を、順序立てて自動実行するための
         オーケストレーション（実行の指揮）ツールです。
@@ -235,7 +280,7 @@
         スケールさせる基盤です。インフラ系エンジニアにはおなじみですね。
       </p>
 
-      <h3>データ・特徴量の管理</h3>
+      <h3 id="データ-特徴量の管理">データ・特徴量の管理</h3>
       <ul>
         <li><strong>DVC（Data Version Control）</strong>：Git と併用して
           <strong>大きなデータやモデルにバージョンを付ける</strong>ツール。
@@ -245,7 +290,7 @@
           使えるようにして、両者のズレ（学習・推論スキュー）を防ぐ。</li>
       </ul>
 
-      <h3>モデルのデプロイ／サービング</h3>
+      <h3 id="モデルのデプロイ-サービング">モデルのデプロイ／サービング</h3>
       <p>
         学習済みモデルを、API などから呼び出せる形で本番に載せる
         （<strong>サービング</strong>する）ためのツールです。
@@ -255,7 +300,7 @@
           手早くパッケージ化・配信できるオープンソース。</li>
       </ul>
 
-      <h3>モニタリング</h3>
+      <h3 id="モニタリング">モニタリング</h3>
       <ul>
         <li><strong>Evidently</strong>：データドリフトやモデル品質の変化を
           検知・可視化するオープンソース。「精度が落ちていないか」を見張る役。</li>
@@ -268,7 +313,7 @@
         （従来どおり）」の<strong>両輪</strong>で見る、と覚えておくとよいでしょう。
       </p>
 
-      <h3>統合プラットフォーム（クラウド）</h3>
+      <h3 id="統合プラットフォーム-クラウド">統合プラットフォーム（クラウド）</h3>
       <p>
         個別ツールを組み合わせる代わりに、上記をまとめて提供する
         マネージドサービスもあります。<strong>Amazon SageMaker</strong>、
@@ -277,7 +322,7 @@
         なるため、規模や運用体制と相談して選びます。
       </p>
 
-      <h2>小さく始めるには</h2>
+      <h2 id="小さく始めるには">小さく始めるには</h2>
       <p>
         MLOps は「最初から全部そろえる」ものではありません。むしろ
         <strong>痛みを感じたところから一つずつ</strong>導入するのが現実的です。
@@ -299,12 +344,12 @@
         イメージできます（具体的な書き方は採用するツールの公式ドキュメントに
         従ってください。下記は擬似コードです）。
       </p>
-      <pre><code># 擬似コード（イメージ）：学習済みモデルを API として提供する
+      <pre><code class="language-python"># 擬似コード（イメージ）：学習済みモデルを API として提供する
 model = load_model("model:latest")     # バージョン管理されたモデルを取得
 prediction = model.predict(request)    # 受け取った入力で推論
 log_metrics(request, prediction)       # 監視のため入力と結果を記録</code></pre>
 
-      <h2>まとめ</h2>
+      <h2 id="まとめ">まとめ</h2>
       <p>
         MLOps とは、<strong>DevOps の考え方をデータとモデルにも広げ、
         機械学習システムを継続的に運用し続けるための仕組み</strong>です。
@@ -322,7 +367,7 @@ log_metrics(request, prediction)       # 監視のため入力と結果を記録
         MLOps で活きます。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://ml-ops.org/">ml-ops.org（MLOps の原則・全体像の解説）</a></li>
         <li><a href="https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning">Google Cloud: MLOps（CI/CD と自動化パイプライン）</a></li>
@@ -335,6 +380,25 @@ log_metrics(request, prediction)       # 監視のため入力と結果を記録
         <li>BentoML（モデルのサービング）</li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>シリーズ「MLOps」</h2>
+      <ol>
+        <li><strong aria-current="page">MLOps 入門 — 機械学習を「作って終わり」にしない考え方と主要ツール</strong></li>
+        <li><a href="../2026-09-02-mlops-security/index.html">モデルを読み込むだけでコードが走る、MLOpsのセキュリティリスクと対策</a></li>
+      </ol>
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-10-14-anthropic-scion-source-control/index.html">AnthropicがgitをやめてScionを作った理由</a></li>
+        <li><a href="../2026-06-28-how-this-site-is-built/index.html">このサイトの作り方 — ガードレールを土台にした技術ノートサイト</a></li>
+        <li><a href="../2026-07-22-genai-adoption-metrics/index.html">生成AI活用レベルはどう測る？ 内製開発の事業会社が押さえたい代表的な指標</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-07-07-cloudflare-monetization-gateway/index.html">Cloudflare「Monetization Gateway」徹底解説 — Webページ・APIを&quot;アクセス課金&quot;できる基盤と競合比較</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-07-16-rasci-framework/index.html">内製開発を検討するときの RASCI フレームワーク — 「誰が何に責任を持つか」を1枚の表で決める</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -342,5 +406,9 @@ log_metrics(request, prediction)       # 監視のため入力と結果を記録
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>
