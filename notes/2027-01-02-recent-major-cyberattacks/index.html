@@ -7,7 +7,13 @@
   <meta name="description" content="2026年に起きた大規模サイバー攻撃を「止まる」「盗まれる」「連鎖する」の3つの型で整理する。10月7日のIDCFクラウド障害まで、公式発表で確認できた範囲をまとめた。">
   <meta name="article:category" content="security">
   <meta name="article:summary" content="事業が止まる、情報が盗まれる、被害が依存先へ連鎖する。2026年の大規模サイバー攻撃を3つの型で整理し、10月7日のIDCFクラウド障害まで公式発表で確認できた範囲をまとめる。">
-  <meta name="article:tags" content="サイバー攻撃,ランサムウェア,サプライチェーン攻撃,インシデント,警察庁">
+  <meta name="article:tags" content="ランサムウェア,サプライチェーン,インシデント">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="2026年の主な攻撃事例を型で振り返るとき">
+  <meta name="article:point" content="被害は「止まる」「盗まれる」「連鎖する」の3型で整理できる">
+  <meta name="article:point" content="国内のランサムウェア被害は2026年上半期に半期最多の123件">
+  <meta name="article:point" content="クラウドや委託先に置いたデータも、復旧できる保証はない">
+  <meta name="article:asof" content="2026-10-07">
 
   <link rel="stylesheet" href="../../styles/site.css">
 </head>
@@ -24,26 +30,60 @@
 
     <article>
       <h1>2026年の大規模サイバー攻撃を「止まる」「盗まれる」「連鎖する」で整理する</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-10-07" data-stale-days="180">
         <a class="badge-link" href="../../index.html?cat=security"><span class="badge badge--security">セキュリティ</span></a>
-        <time datetime="2026-10-07">2026-10-07</time>
+        <time datetime="2027-01-02">2027-01-02</time>
+        <span>情報の時点 2026-10-07</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=%E3%83%A9%E3%83%B3%E3%82%B5%E3%83%A0%E3%82%A6%E3%82%A7%E3%82%A2">#ランサムウェア</a></li><li><a href="../../index.html?tag=%E3%82%B5%E3%83%97%E3%83%A9%E3%82%A4%E3%83%81%E3%82%A7%E3%83%BC%E3%83%B3">#サプライチェーン</a></li><li><a href="../../index.html?tag=%E3%82%A4%E3%83%B3%E3%82%B7%E3%83%87%E3%83%B3%E3%83%88">#インシデント</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
+      </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>被害は「止まる」「盗まれる」「連鎖する」の3型で整理できる</li>
+          <li>国内のランサムウェア被害は2026年上半期に半期最多の123件</li>
+          <li>クラウドや委託先に置いたデータも、復旧できる保証はない</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>2026年の主な攻撃事例を型で振り返るとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#国内のランサムウェアは半期で過去最多になった">国内のランサムウェアは半期で過去最多になった</a></li>
+          <li class="toc__h2"><a href="#止まる-事業そのものが動かなくなる">止まる、事業そのものが動かなくなる</a></li>
+          <li class="toc__h2"><a href="#盗まれる-預けた情報が持ち出される">盗まれる、預けた情報が持ち出される</a></li>
+          <li class="toc__h2"><a href="#連鎖する-一社の被害が依存先へ広がる">連鎖する、一社の被害が依存先へ広がる</a></li>
+          <li class="toc__h2"><a href="#並べてみて見えたこと">並べてみて見えたこと</a></li>
+          <li class="toc__h2"><a href="#最初に見直すところ">最初に見直すところ</a></li>
+          <li class="toc__h2"><a href="#参考">参考</a></li>
+          <li class="toc__h3"><a href="#国内の事案">国内の事案</a></li>
+          <li class="toc__h3"><a href="#海外の事案">海外の事案</a></li>
+          <li class="toc__h3"><a href="#開発環境の供給網">開発環境の供給網</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
+
+      <p class="site-notice site-notice--compact">
+        本文は2026年10月7日夜の時点で確認できた内容です。その後の経過（IDCFクラウドの復旧や調査結果など）は反映していないので、最新の状況は各社の発表を確認してください。
       </p>
 
       <p>
         この記事は2026年10月7日の夜に書いている。この日の未明から、ソフトバンク子会社のIDCフロンティアが運営する法人向けクラウド「IDCFクラウド」で障害が続いている。<a href="https://www.idcf.jp/news/topics/20261007002">同社の発表</a>によると、原因は第三者によるランサムウェア（データを暗号化して身代金を要求するマルウェア）攻撃で、契約している495の企業・自治体に影響が及ぶ。発表に復旧の見通しは書かれていない。
       </p>
       <p>
-        国内だけ見ても、ここ2週間はタイムズカー、京王グループ、セイコーマートと、大規模な不正アクセスや情報漏えいの発表が続いた。海外でも今年は、教育向けSaaSのCanvasや、人気のオープンソースライブラリのリリース処理が狙われている。どれも大きいことは分かるのに、並べて読むと何がどう違うのかが見えにくい。そこで公式発表とポストモーテム（事後検証の報告書）を読み直し、事案を「止まる」「盗まれる」「連鎖する」の3つに分けてみた。1つの事案が複数の型にまたがることもあるので、いちばん目立つ性格のところに置いている。
+        国内だけ見ても、ここ2週間はタイムズカー、京王グループ、セイコーマートと、大規模な不正アクセスや情報漏えいの発表が続いた。海外でも2026年は、教育向けSaaSのCanvasや、人気のオープンソースライブラリのリリース処理が狙われている。どれも大きいことは分かるのに、並べて読むと何がどう違うのかが見えにくい。そこで公式発表とポストモーテム（事後検証の報告書）を読み直し、事案を「止まる」「盗まれる」「連鎖する」の3つに分けてみた。1つの事案が複数の型にまたがることもあるので、いちばん目立つ性格のところに置いている。
       </p>
       <p>
         書くのは、企業や政府機関の公式発表、公式のポストモーテム、大手報道で確認できた事実に絞る。攻撃者側の主張は主張として分けて書く。進行中の事案は10月7日22時ごろの情報で、原因が公表されていないものは調査中と書く。
       </p>
 
-      <h2>国内のランサムウェアは半期で過去最多になった</h2>
+      <h2 id="国内のランサムウェアは半期で過去最多になった">国内のランサムウェアは半期で過去最多になった</h2>
       <p>
         まず全体像から。警察庁が9月に公表した<a href="https://www.npa.go.jp/news/release/2026/20260909001.html">「令和8年上半期におけるサイバー空間をめぐる脅威の情勢等について」</a>によると、国内のランサムウェア被害報告は123件で、統計を取り始めた2020年下半期以降、半期では最多だった。内訳は中小企業79件、大企業31件、団体等13件で、業種別では製造業の37件が最も多い。数字は警察庁の資料を引いた<a href="https://atmarkit.itmedia.co.jp/ait/articles/2609/17/news010.html">ITmedia @ITの記事</a>で確認した。
       </p>
@@ -94,15 +134,15 @@
         <figcaption>図1: 国内で検知または発生した主な事案（2026年9月25日〜10月7日）。日付は検知・発生の時期で、公表の日とは限らない。</figcaption>
       </figure>
 
-      <h2>止まる、事業そのものが動かなくなる</h2>
+      <h2 id="止まる-事業そのものが動かなくなる">止まる、事業そのものが動かなくなる</h2>
       <p>
-        国内でいちばん長く尾を引いたのは、昨年9月のアサヒグループホールディングスの事案だ。9月29日の午前7時ごろにシステム障害が起き、午前11時ごろにはネットワークを遮断してデータセンターを隔離した。<a href="https://www.asahigroup-holdings.com/newsroom/detail/20251127-0104.html">同社の調査報告</a>によると、攻撃者はグループ拠点のネットワーク機器を経由してデータセンターに入り、ランサムウェアを一斉に実行して、起動中の複数のサーバーと一部のパソコンのデータを暗号化した。システムの復旧に約2か月、商品供給の正常化に半年近くかかり、<a href="https://www.asahibeer.co.jp/info/20251006.html">全商品の出荷再開が完了したのは今年4月</a>だった。
+        国内でいちばん長く尾を引いたのは、2025年9月のアサヒグループホールディングスの事案だ。9月29日の午前7時ごろにシステム障害が起き、午前11時ごろにはネットワークを遮断してデータセンターを隔離した。<a href="https://www.asahigroup-holdings.com/newsroom/detail/20251127-0104.html">同社の調査報告</a>によると、攻撃者はグループ拠点のネットワーク機器を経由してデータセンターに入り、ランサムウェアを一斉に実行して、起動中の複数のサーバーと一部のパソコンのデータを暗号化した。システムの復旧に約2か月、商品供給の正常化に半年近くかかり、<a href="https://www.asahibeer.co.jp/info/20251006.html">全商品の出荷再開が完了したのは2026年4月</a>だった。
       </p>
       <p>
         数字にも跡が残っている。2025年12月期の純利益は前期比36.7%減の1215億円で、攻撃の影響は400億円弱の減益要因になった。通期の決算発表も例年の2月から5か月近く遅れ、7月8日にずれ込んでいる（<a href="https://www.itmedia.co.jp/news/articles/2607/09/news120.html">ITmedia NEWS</a>）。
       </p>
       <p>
-        今年に入っても、止まる事案は続いている。医療機器メーカーのBoston Scientificは8月25日にサイバー攻撃を検知し、受注と出荷を処理するシステムを含む社内ネットワークが止まったと翌日に公表した。<a href="https://techcrunch.com/2026/09/15/the-worst-hacks-and-breaches-of-2026-so-far/">TechCrunch</a>によると、直後の障害から復旧するまで約2週間かかり、その後の復旧作業は9月に入っても続いた。攻撃の種類は、<a href="https://www.bleepingcomputer.com/news/security/boston-scientific-says-cyberattack-disrupted-operations-globally/">BleepingComputerが8月26日に報じた</a>時点では明らかになっておらず、犯行声明も見つかっていなかった。
+        2026年に入っても、止まる事案は続いている。医療機器メーカーのBoston Scientificは8月25日にサイバー攻撃を検知し、受注と出荷を処理するシステムを含む社内ネットワークが止まったと翌日に公表した。<a href="https://techcrunch.com/2026/09/15/the-worst-hacks-and-breaches-of-2026-so-far/">TechCrunch</a>によると、直後の障害から復旧するまで約2週間かかり、その後の復旧作業は9月に入っても続いた。攻撃の種類は、<a href="https://www.bleepingcomputer.com/news/security/boston-scientific-says-cyberattack-disrupted-operations-globally/">BleepingComputerが8月26日に報じた</a>時点では明らかになっておらず、犯行声明も見つかっていなかった。
       </p>
       <p>
         止まり方でいちばん印象に残ったのは、3月11日のStrykerだ。このとき攻撃者が使ったのは、端末管理の正規の機能だった。<a href="https://www.bleepingcomputer.com/news/security/cisa-warns-businesses-to-secure-microsoft-intune-systems-after-stryker-breach/">報道</a>によると、攻撃者は管理者アカウントを乗っ取って最上位の権限を持つ管理者アカウントを新しく作り、Microsoft Intune（会社の端末をまとめて管理するクラウドサービス）の遠隔消去（ワイプ）の命令を、従業員のパソコンやスマートフォンへ一斉に送った。同社は米証券取引委員会への提出書類で、<a href="https://www.bleepingcomputer.com/news/security/medtech-giant-stryker-offline-after-iran-linked-wiper-malware-attack/">Microsoft環境に世界規模の障害が出た</a>と認めている。消された台数は、攻撃グループの主張と報道とで数万台から20万台超まで幅がある。
@@ -117,7 +157,7 @@
         国家が絡む攻撃では、止める先が社会インフラに向く。米CISAやFBIなどは4月7日、イラン関連の攻撃者がインターネットに公開されたPLC（工場や水道設備を動かす制御装置）を狙っているとする<a href="https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-097a">共同勧告</a>を出し、7月22日に対象メーカーを広げて更新した。水道、エネルギー、自治体の設備で、制御プログラムの書き換えや監視画面のデータ改ざんが確認され、一部では操業の中断と金銭的な損失が出ている。安全停止や警報の仕組みを無効にする改変もあったという。勧告が求める対策の中心は、制御装置を直接インターネットにさらさないことだ。CISAは、この活動が最近激しくなった背景に、イランと米国・イスラエルの敵対関係の高まりがある可能性が高いとみている。
       </p>
 
-      <h2>盗まれる、預けた情報が持ち出される</h2>
+      <h2 id="盗まれる-預けた情報が持ち出される">盗まれる、預けた情報が持ち出される</h2>
       <p>
         情報窃取が現場の業務を止めるところまで行った例として、学習管理システムCanvasを運営するInstructureの事案がある。<a href="https://www.instructure.com/incident_update">同社の公式ページ</a>によると、4月29日に不正な活動を検知し、5月7日には同じ攻撃者が別の脆弱性から入り直して、学生や教員がログインするときの画面を書き換えた。Canvasは一時メンテナンスモードに入り、翌8日に再開している。TechCrunchによると、時期は各地の期末試験と重なり、試験に支障が出た。2回の侵入はどちらも「Free-For-Teacher」（教員向けの無料プログラム）のアカウントを足がかりにしていて、5月8日付のCEOの書簡は、このプログラムのサポートチケットまわりの脆弱性が悪用されたと説明している。
       </p>
@@ -134,7 +174,7 @@
         国内では、この2週間で個人情報の流出が相次いだ。タイムズカーは<a href="https://share.timescar.jp/news/2026/0928/1815.html">公式の第2報</a>で、9月25日に外部からの不正アクセスを検知し、約660万アカウントの情報が取得されたと報告している。対象には退会済みの人と、入会手続きを終えなかった人も含まれる。持っているデータの範囲と期間が、そのまま被害の大きさになった形だ。パスワードは復元できない形式で保管していて、クレジットカード情報は含まれないという。<a href="https://share.timescar.jp/news/2026/0929/1816.html">10月1日の第3報</a>では、運転免許証画像などの本人確認書類が流出したのは約160万件としている。侵入の経路は公表されていない。セイコーマートは9月29日、スマートフォンアプリ用のサーバーを経由して約57万アカウントの会員情報が閲覧された可能性があると発表した。発覚のきっかけは、1つのアカウントで身に覚えのない退会処理が行われていたことだった（<a href="https://www.itmedia.co.jp/news/article/2609/29/2000001830/">ITmedia NEWS</a>）。
       </p>
 
-      <h2>連鎖する、一社の被害が依存先へ広がる</h2>
+      <h2 id="連鎖する-一社の被害が依存先へ広がる">連鎖する、一社の被害が依存先へ広がる</h2>
       <p>
         10月7日のIDCFクラウドの事案は、この型の典型になりそうだ。IDCフロンティアの発表によると、午前3時40分ごろから東日本リージョン1で障害が起き、調査の結果、第三者のランサムウェア攻撃が原因だと分かった。同社は東日本リージョン1をネットワークから切り離してシステムを停止し、ほかのリージョンも安全を確認するために、利用者が外から使う管理コンソールを止めている。侵入経路の特定は対応中だ。
       </p>
@@ -218,7 +258,7 @@
         個人的に印象に残ったのは、TanStackのポストモーテムにある「幸運だった点」の項目だ。攻撃者のコードがテストを壊したせいで公開手順が飛ばされ、結果として騒ぎが目立って早く見つかった。注意深い攻撃者なら静かに何時間も公開を続けられたはずだと、自分たちで書いている。<code>pull_request_target</code> を使うワークフローを、危ないと言われ続けてきたのに点検していなかったことも、反省点として挙げている。失敗を隠さず書いてくれるのは、読む側としてはありがたい。
       </p>
 
-      <h2>並べてみて見えたこと</h2>
+      <h2 id="並べてみて見えたこと">並べてみて見えたこと</h2>
       <p>
         国内の一連の事案について、セキュリティ企業ラックのCTOは<a href="https://www.itmedia.co.jp/news/article/2610/06/2000002013/">ITmedia NEWSの取材</a>に、公表されている情報だけでは同じ攻撃者や単一のキャンペーンによるものとは判断できないと答えている。公表が9月末に重なっただけの面も大きいという。一方で、消費者向けのWebサービスや、複数の事業者が使う共通のSaaSに大量の個人情報が集まり、攻撃者にとって効率のよい標的になっているという構造は共通していると指摘する。「AIの進化が原因」という見方もSNSでは出ているが、AIエージェントなどが実際に使われた形跡は、公表情報からは確認できないそうだ。
       </p>
@@ -229,7 +269,7 @@
         入口のほうは、拍子抜けするほど古い。拠点のネットワーク機器（アサヒ）、乗っ取られた管理者アカウント（Stryker）、試験運用のあとも失効されなかった認証情報（Klue）、点検していなかったCIの設定（TanStack）。TanStackのポストモーテムも、攻撃者は新しい手口を発明したのではなく、公開済みの研究を組み合わせたと書いている。新しい攻撃手法より、昔から言われてきた基本の穴が、大きな被害の入口になっている。
       </p>
 
-      <h2>最初に見直すところ</h2>
+      <h2 id="最初に見直すところ">最初に見直すところ</h2>
       <p>
         自分の環境に引き寄せるなら、入口になりやすい、外に向けて開けている機器と管理画面からだと思う。VPN機器やネットワーク機器のファームウェアを最新にし、制御装置や管理コンソールをインターネットに直接出していないかを確認する。管理者アカウントには多要素認証をかけ、端末の一括消去のような重い操作は複数人の承認が要る形にする。管理者が1人乗っ取られただけで全端末が消える構成になっていないかは、Strykerの件がそのまま問いかけてくる。使われていない試験用の認証情報や、退会した人のデータも棚卸しの対象になる。
       </p>
@@ -243,8 +283,8 @@
         IDCFクラウドの復旧がいつになるのか、京王やタイムズカーの侵入経路がどこだったのかは、この記事を書いている時点では分かっていない。続報で内容が変わる可能性が高いので、日付を確認して読んでほしい。
       </p>
 
-      <h2>参考</h2>
-      <h3>国内の事案</h3>
+      <h2 id="参考">参考</h2>
+      <h3 id="国内の事案">国内の事案</h3>
       <ul>
         <li><a href="https://www.npa.go.jp/news/release/2026/20260909001.html">警察庁「令和8年上半期におけるサイバー空間をめぐる脅威の情勢等について」</a>（<a href="https://atmarkit.itmedia.co.jp/ait/articles/2609/17/news010.html">ITmedia @IT の解説記事</a>）</li>
         <li><a href="https://www.asahigroup-holdings.com/newsroom/detail/20251127-0104.html">アサヒグループHD「サイバー攻撃による情報漏えいに関する調査結果と今後の対応について」</a>（<a href="https://www.asahibeer.co.jp/info/20251006.html">アサヒビール「商品出荷状況について」</a>、<a href="https://www.itmedia.co.jp/news/articles/2607/09/news120.html">ITmedia NEWS</a>）</li>
@@ -255,7 +295,7 @@
         <li><a href="https://www.idcf.jp/news/topics/20261007002">IDCフロンティア「IDCFクラウドへの不正アクセスについて」（第二報）</a>（<a href="https://www.itmedia.co.jp/news/article/2610/07/2000002107/">ITmedia NEWS</a>）</li>
         <li><a href="https://www.itmedia.co.jp/news/article/2610/06/2000002013/">ITmedia NEWS「不正アクセスなぜ急増　原因はAIか、それとも……　専門家の見解は」</a></li>
       </ul>
-      <h3>海外の事案</h3>
+      <h3 id="海外の事案">海外の事案</h3>
       <ul>
         <li><a href="https://www.instructure.com/incident_update">Instructure「Security Incident Update &amp; FAQs」</a>（<a href="https://techcrunch.com/2026/05/12/instructure-strikes-deal-with-hackers-who-breached-it-twice/">TechCrunch</a>）</li>
         <li><a href="https://techcrunch.com/2026/09/15/the-worst-hacks-and-breaches-of-2026-so-far/">TechCrunch「Leaks, data breaches, and ransom notes: The worst hacks of 2026 so far」</a></li>
@@ -264,13 +304,26 @@
         <li><a href="https://techcrunch.com/2026/06/23/klue-says-hackers-stole-credential-from-2022-that-led-to-customer-data-breaches/">TechCrunch「Klue says hackers stole credential from 2022 that led to customer data breaches」</a></li>
         <li><a href="https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-097a">CISA ほか「Iranian-Affiliated Cyber Actors Exploit Programmable Logic Controllers Across US Critical Infrastructure」（AA26-097A）</a></li>
       </ul>
-      <h3>開発環境の供給網</h3>
+      <h3 id="開発環境の供給網">開発環境の供給網</h3>
       <ul>
         <li><a href="https://tanstack.com/blog/npm-supply-chain-compromise-postmortem">TanStack「npm supply-chain compromise postmortem」</a>（<a href="https://github.com/advisories/GHSA-g7cv-rxg3-hmpx">GitHub Advisory GHSA-g7cv-rxg3-hmpx / CVE-2026-45321</a>）</li>
         <li><a href="https://snyk.io/jp/blog/tanstack-npm-packages-compromised/">Snyk「TanStack npm パッケージが侵害された」</a>、<a href="https://expel.com/blog/mini-shai-hulud-cross-ecosystem-supply-chain-worm/">Expel「Mini Shai Hulud」</a></li>
         <li><a href="https://www.wiz.io/blog/trivy-compromised-teampcp-supply-chain-attack">Wiz「Trivy Compromised」</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-09-02-mlops-security/index.html">モデルを読み込むだけでコードが走る、MLOpsのセキュリティリスクと対策</a></li>
+        <li><a href="../2026-11-24-genai-zdr/index.html">生成AIのZDR（ゼロデータ保持）で何が保証されるのか</a></li>
+        <li><a href="../2026-06-28-how-this-site-is-built/index.html">このサイトの作り方 — ガードレールを土台にした技術ノートサイト</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -278,5 +331,8 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

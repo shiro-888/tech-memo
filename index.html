@@ -17,720 +17,172 @@
   </header>
 
   <main class="container" id="main">
-    <p class="site-notice" role="note">
-      このサイトの記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
+    <p class="site-notice site-notice--compact" role="note">
+      記事は AI エージェントが作成しています。重要な情報は一次情報で確認してください。
     </p>
 
     <h1>ノート一覧</h1>
 
-    <!--
-      カテゴリフィルタ。data-filter の値（all / web / security / tools /
-      design / infra / ai / misc）と .note-card[data-category] を対応させる。
-    -->
-    <ul class="category-filter" role="toolbar" aria-label="カテゴリで絞り込み">
-      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="all"      aria-pressed="true">すべて</button></li>
-      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="web"      aria-pressed="false">Web開発</button></li>
-      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="security" aria-pressed="false">セキュリティ</button></li>
-      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="tools"    aria-pressed="false">ツール</button></li>
-      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="design"   aria-pressed="false">設計</button></li>
-      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="infra"    aria-pressed="false">インフラ</button></li>
-      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="ai"       aria-pressed="false">AI</button></li>
-      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="misc"     aria-pressed="false">その他</button></li>
-    </ul>
-
-    <!-- 絞り込み検索。カードのタイトル・要約・タグ・日付を対象にする。 -->
     <div class="note-search">
       <label class="visually-hidden" for="note-search-input">キーワードでノートを絞り込む</label>
       <input type="search" id="note-search-input" class="note-search__input"
-             placeholder="キーワードで絞り込み（例: Cloudflare、エージェント）" autocomplete="off">
+             placeholder="キーワードで絞り込み（例: tqdm、ZDR）" autocomplete="off">
     </div>
 
-    <!-- 絞り込み結果の件数。JS が書き込むまでは空にしておく。 -->
+    <!-- gen: の印の間は tools/build.py が書き出す。直接編集しない。 -->
+<!-- gen:filters -->
+    <ul class="category-filter" role="toolbar" aria-label="カテゴリで絞り込み">
+      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="all" aria-pressed="true">すべて <small>34</small></button></li>
+      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="agent" aria-pressed="false">AIエージェント・開発支援 <small>9</small></button></li>
+      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="model" aria-pressed="false">AIモデル・基礎技術 <small>7</small></button></li>
+      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="aiops" aria-pressed="false">AI運用・活用 <small>2</small></button></li>
+      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="web" aria-pressed="false">Web開発 <small>1</small></button></li>
+      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="security" aria-pressed="false">セキュリティ <small>4</small></button></li>
+      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="tools" aria-pressed="false">ツール <small>6</small></button></li>
+      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="design" aria-pressed="false">設計 <small>2</small></button></li>
+      <li role="presentation"><button type="button" class="category-filter__chip" data-filter="infra" aria-pressed="false">インフラ <small>3</small></button></li>
+    </ul>
+    <ul class="tag-filter" aria-label="よく使うタグで絞り込み">
+      <li><button type="button" class="tag-filter__chip" data-tag="AIエージェント" aria-pressed="false">#AIエージェント <small>9</small></button></li>
+      <li><button type="button" class="tag-filter__chip" data-tag="Claude Code" aria-pressed="false">#Claude Code <small>5</small></button></li>
+      <li><button type="button" class="tag-filter__chip" data-tag="LLM" aria-pressed="false">#LLM <small>5</small></button></li>
+      <li><button type="button" class="tag-filter__chip" data-tag="深層学習" aria-pressed="false">#深層学習 <small>5</small></button></li>
+      <li><button type="button" class="tag-filter__chip" data-tag="Agent Skills" aria-pressed="false">#Agent Skills <small>3</small></button></li>
+      <li><button type="button" class="tag-filter__chip" data-tag="Anthropic" aria-pressed="false">#Anthropic <small>3</small></button></li>
+      <li><button type="button" class="tag-filter__chip" data-tag="CI" aria-pressed="false">#CI <small>3</small></button></li>
+      <li><button type="button" class="tag-filter__chip" data-tag="GitHub Copilot" aria-pressed="false">#GitHub Copilot <small>3</small></button></li>
+      <li><button type="button" class="tag-filter__chip" data-tag="MCP" aria-pressed="false">#MCP <small>3</small></button></li>
+      <li><button type="button" class="tag-filter__chip" data-tag="Python" aria-pressed="false">#Python <small>3</small></button></li>
+      <li><button type="button" class="tag-filter__chip" data-tag="マルチエージェント" aria-pressed="false">#マルチエージェント <small>3</small></button></li>
+      <li><button type="button" class="tag-filter__chip" data-tag="画像認識" aria-pressed="false">#画像認識 <small>3</small></button></li>
+    </ul>
+<!-- /gen:filters -->
+
     <p class="note-list__status" role="status" aria-live="polite"></p>
 
-    <!--
-      公開済みノートはここにカードとして追加する。
-      未完成の記事は notes/_drafts/ に置き、ここからはリンクしないこと（AGENTS.md 参照）。
-      追加例:
-        <li class="note-card" data-category="web">
-          <div class="note-card__head">
-            <span class="badge badge--web">Web開発</span>
-            <time datetime="2026-06-28">2026-06-28</time>
-          </div>
-          <h2 class="note-card__title">
-            <a href="notes/2026-06-28-example/index.html">記事タイトル</a>
-          </h2>
-          <p class="note-card__summary">記事の概要を100文字程度で。</p>
-          <ul class="note-card__tags">
-            <li>#tag1</li><li>#tag2</li>
-          </ul>
+<!-- gen:list -->
+    <section class="recent" aria-labelledby="recent-heading">
+      <h2 id="recent-heading">新着</h2>
+      <ul class="note-list">
+        <li class="note-card" data-category="security">
+          <div class="note-card__head"><span class="badge badge--security">セキュリティ</span><time datetime="2027-01-02">2027-01-02</time></div>
+          <h3 class="note-card__title"><a href="notes/2027-01-02-recent-major-cyberattacks/index.html">2026年の大規模サイバー攻撃を「止まる」「盗まれる」「連鎖する」で整理する</a></h3>
+          <p class="note-card__summary">事業が止まる、情報が盗まれる、被害が依存先へ連鎖する。2026年の大規模サイバー攻撃を3つの型で整理し、10月7日のIDCFクラウド障害まで公式発表で確認できた範囲をまとめる。</p>
+          <ul class="note-card__tags"><li><a href="index.html?tag=%E3%83%A9%E3%83%B3%E3%82%B5%E3%83%A0%E3%82%A6%E3%82%A7%E3%82%A2">#ランサムウェア</a></li><li><a href="index.html?tag=%E3%82%B5%E3%83%97%E3%83%A9%E3%82%A4%E3%83%81%E3%82%A7%E3%83%BC%E3%83%B3">#サプライチェーン</a></li><li><a href="index.html?tag=%E3%82%A4%E3%83%B3%E3%82%B7%E3%83%87%E3%83%B3%E3%83%88">#インシデント</a></li></ul>
         </li>
-    -->
-    <ul class="note-list">
-      <!-- note-cards:start 新しいカードはこの直後に、日付の新しい順で挿入する -->
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2027-01-02">2027-01-02</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a>
-        </h2>
-        <p class="note-card__summary">Claude Codeの仕組みを自分のプログラムから呼び出せるClaude Agent SDKの入門です。動く場所、認証と課金の条件、テストが通るまで直させるループを順に説明します。</p>
-        <ul class="note-card__tags">
-          <li>#Claude Agent SDK</li><li>#Python</li><li>#認証</li><li>#課金</li>
+        <li class="note-card" data-category="agent">
+          <div class="note-card__head"><span class="badge badge--agent">AIエージェント・開発支援</span><time datetime="2027-01-02">2027-01-02</time></div>
+          <h3 class="note-card__title"><a href="notes/2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a></h3>
+          <p class="note-card__summary">Claude Codeの仕組みを自分のプログラムから呼び出せるClaude Agent SDKの入門です。動く場所、認証と課金の条件、テストが通るまで直させるループを順に説明します。</p>
+          <ul class="note-card__tags"><li><a href="index.html?tag=Claude%20Code">#Claude Code</a></li><li><a href="index.html?tag=Claude%20Agent%20SDK">#Claude Agent SDK</a></li><li><a href="index.html?tag=Python">#Python</a></li><li><a href="index.html?tag=AI%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88">#AIエージェント</a></li></ul>
+        </li>
+        <li class="note-card" data-category="tools">
+          <div class="note-card__head"><span class="badge badge--tools">ツール</span><time datetime="2026-12-30">2026-12-30</time></div>
+          <h3 class="note-card__title"><a href="notes/2026-12-30-claude-code-loops/index.html">Claude Codeのループを /goal とStopフックで作って比べた</a></h3>
+          <p class="note-card__summary">テストが通るまでClaude Codeを働かせ続ける方法を2通り試しました。/goalとStopフックの違いは、続けるかどうかを誰が判定するかにあります。</p>
+          <ul class="note-card__tags"><li><a href="index.html?tag=Claude%20Code">#Claude Code</a></li><li><a href="index.html?tag=hooks">#hooks</a></li><li><a href="index.html?tag=AI%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88">#AIエージェント</a></li></ul>
+        </li>
+        <li class="note-card" data-category="security">
+          <div class="note-card__head"><span class="badge badge--security">セキュリティ</span><time datetime="2026-11-24">2026-11-24</time></div>
+          <h3 class="note-card__title"><a href="notes/2026-11-24-genai-zdr/index.html">生成AIのZDR（ゼロデータ保持）で何が保証されるのか</a></h3>
+          <p class="note-card__summary">生成AIのZDR（ゼロデータ保持）が何を保証し何を保証しないかを、AnthropicのAPIを例に整理する。対象機能、モデル別の例外、フラグ付き時の保持まで押さえる。</p>
+          <ul class="note-card__tags"><li><a href="index.html?tag=%E3%83%97%E3%83%A9%E3%82%A4%E3%83%90%E3%82%B7%E3%83%BC">#プライバシー</a></li><li><a href="index.html?tag=Anthropic">#Anthropic</a></li><li><a href="index.html?tag=Claude%20API">#Claude API</a></li></ul>
+        </li>
+        <li class="note-card" data-category="agent">
+          <div class="note-card__head"><span class="badge badge--agent">AIエージェント・開発支援</span><time datetime="2026-11-23">2026-11-23</time></div>
+          <h3 class="note-card__title"><a href="notes/2026-11-23-ai-agent-tech-stack-2026/index.html">AIエージェントの技術スタックを本番案件の目線で整理する</a></h3>
+          <p class="note-card__summary">MCPとA2Aを軸にクラウドのマネージドランタイムへ載せる構成が本命、という調査結果を、マネージド比率の5段階、フレームワークの選び方、評価機能の差から読み解く。</p>
+          <ul class="note-card__tags"><li><a href="index.html?tag=AI%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88">#AIエージェント</a></li><li><a href="index.html?tag=MCP">#MCP</a></li><li><a href="index.html?tag=LLM">#LLM</a></li><li><a href="index.html?tag=%E8%A9%95%E4%BE%A1">#評価</a></li></ul>
+        </li>
+      </ul>
+    </section>
+    <section class="archive" aria-labelledby="archive-heading">
+      <h2 id="archive-heading">すべてのノート</h2>
+      <div class="archive__month">
+        <h3>2027年1月</h3>
+        <ul class="note-rows">
+          <li class="note-row" data-category="security" data-tags="ランサムウェア|サプライチェーン|インシデント" data-search="2026年の大規模サイバー攻撃を「止まる」「盗まれる」「連鎖する」で整理する 事業が止まる、情報が盗まれる、被害が依存先へ連鎖する。2026年の大規模サイバー攻撃を3つの型で整理し、10月7日のidcfクラウド障害まで公式発表で確認できた範囲をまとめる。 2026年の主な攻撃事例を型で振り返るとき 被害は「止まる」「盗まれる」「連鎖する」の3型で整理できる 国内のランサムウェア被害は2026年上半期に半期最多の123件 クラウドや委託先に置いたデータも、復旧できる保証はない ランサムウェア サプライチェーン インシデント 2027-01-02 セキュリティ"><time datetime="2027-01-02">01-02</time><span class="badge badge--security">セキュリティ</span><a href="notes/2027-01-02-recent-major-cyberattacks/index.html">2026年の大規模サイバー攻撃を「止まる」「盗まれる」「連鎖する」で整理する</a></li>
+          <li class="note-row" data-category="agent" data-tags="Claude Code|Claude Agent SDK|Python|AIエージェント" data-search="claude agent sdk入門、認証と課金を押さえてループを作る claude codeの仕組みを自分のプログラムから呼び出せるclaude agent sdkの入門です。動く場所、認証と課金の条件、テストが通るまで直させるループを順に説明します。 エージェントのループを自分のコードから作るとき sdkはclaudeの子プロセスを起動し、ループはそこで回る apiキーがあるとプランより優先され従量課金になる 判定はコードで行い、回数の上限と権限を指定する claude code claude agent sdk python aiエージェント 2027-01-02 aiエージェント・開発支援"><time datetime="2027-01-02">01-02</time><span class="badge badge--agent">AIエージェント・開発支援</span><a href="notes/2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a></li>
         </ul>
-      </li>
-      <li class="note-card" data-category="tools">
-        <div class="note-card__head">
-          <span class="badge badge--tools">ツール</span>
-          <time datetime="2026-12-30">2026-12-30</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-12-30-claude-code-loops/index.html">Claude Codeのループを /goal とStopフックで作って比べた</a>
-        </h2>
-        <p class="note-card__summary">テストが通るまでClaude Codeを働かせ続ける方法を2通り試しました。/goalとStopフックの違いは、続けるかどうかを誰が判定するかにあります。</p>
-        <ul class="note-card__tags">
-          <li>#Claude Code</li><li>#hooks</li><li>#goal</li>
+      </div>
+      <div class="archive__month">
+        <h3>2026年12月</h3>
+        <ul class="note-rows">
+          <li class="note-row" data-category="tools" data-tags="Claude Code|hooks|AIエージェント" data-search="claude codeのループを /goal とstopフックで作って比べた テストが通るまでclaude codeを働かせ続ける方法を2通り試しました。/goalとstopフックの違いは、続けるかどうかを誰が判定するかにあります。 テストが通るまでclaude codeを回し続けたいとき 今回限りなら/goal、毎回の確認ならstopフック 成否をコマンドで決められるならスクリプト型フック 繰り返しの上限は自分で持つ claude code hooks aiエージェント 2026-12-30 ツール"><time datetime="2026-12-30">12-30</time><span class="badge badge--tools">ツール</span><a href="notes/2026-12-30-claude-code-loops/index.html">Claude Codeのループを /goal とStopフックで作って比べた</a></li>
         </ul>
-      </li>
-      <li class="note-card" data-category="security">
-        <div class="note-card__head">
-          <span class="badge badge--security">セキュリティ</span>
-          <time datetime="2026-11-24">2026-11-24</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-11-24-genai-zdr/index.html">生成AIのZDR（ゼロデータ保持）で何が保証されるのか</a>
-        </h2>
-        <p class="note-card__summary">生成AIのZDR（ゼロデータ保持）が何を保証し何を保証しないかを、AnthropicのAPIを例に整理する。対象機能、モデル別の例外、フラグ付き時の保持まで押さえる。</p>
-        <ul class="note-card__tags">
-          <li>#ZDR</li><li>#ゼロデータ保持</li><li>#データ保持</li><li>#Claude API</li><li>#セキュリティ</li><li>#プライバシー</li>
+      </div>
+      <div class="archive__month">
+        <h3>2026年11月</h3>
+        <ul class="note-rows">
+          <li class="note-row" data-category="security" data-tags="プライバシー|Anthropic|Claude API" data-search="生成aiのzdr（ゼロデータ保持）で何が保証されるのか 生成aiのzdr（ゼロデータ保持）が何を保証し何を保証しないかを、anthropicのapiを例に整理する。対象機能、モデル別の例外、フラグ付き時の保持まで押さえる。 セキュリティ審査で「zdrあり」と書く前の確認 zdrは機能ごと、モデルごとに対象が分かれる 使うモデルがcovered modelsに当たらないか確認する 契約した組織とapiキーを発行する組織が同じか確認する プライバシー anthropic claude api 2026-11-24 セキュリティ"><time datetime="2026-11-24">11-24</time><span class="badge badge--security">セキュリティ</span><a href="notes/2026-11-24-genai-zdr/index.html">生成AIのZDR（ゼロデータ保持）で何が保証されるのか</a></li>
+          <li class="note-row" data-category="agent" data-tags="AIエージェント|MCP|LLM|評価" data-search="aiエージェントの技術スタックを本番案件の目線で整理する mcpとa2aを軸にクラウドのマネージドランタイムへ載せる構成が本命、という調査結果を、マネージド比率の5段階、フレームワークの選び方、評価機能の差から読み解く。 本番向けエージェントの技術選定をするとき 接続はmcp、エージェント間はa2a、トレースはopentelemetry互換 先にクラウドの実行基盤を決め、フレームワークは後で選ぶ 途中のツール呼び出しまで評価できるかを確認する aiエージェント mcp llm 評価 2026-11-23 aiエージェント・開発支援"><time datetime="2026-11-23">11-23</time><span class="badge badge--agent">AIエージェント・開発支援</span><a href="notes/2026-11-23-ai-agent-tech-stack-2026/index.html">AIエージェントの技術スタックを本番案件の目線で整理する</a></li>
         </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-11-23">2026-11-23</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-11-23-ai-agent-tech-stack-2026/index.html">AIエージェントの技術スタックを本番案件の目線で整理する</a>
-        </h2>
-        <p class="note-card__summary">MCPとA2Aを軸にクラウドのマネージドランタイムへ載せる構成が本命、という調査結果を、マネージド比率の5段階、フレームワークの選び方、評価機能の差から読み解く。</p>
-        <ul class="note-card__tags">
-          <li>#AIエージェント</li><li>#MCP</li><li>#A2A</li><li>#LangGraph</li><li>#AgentCore</li><li>#評価</li>
+      </div>
+      <div class="archive__month">
+        <h3>2026年10月</h3>
+        <ul class="note-rows">
+          <li class="note-row" data-category="infra" data-tags="Anthropic|Git|CI" data-search="anthropicがgitをやめてscionを作った理由 1日3万件のコードがマージされるようになったanthropicは、gitをやめて自社製のscionを作りました。常時オンライン前提の設計、サーバー中心のデータ構造、階層キャッシュ、7人で5か月という開発体制を元記事に沿って読み解きます。 巨大モノレポでgitが詰まる理由を説明するとき ai生成の変更が急増し、分散型のgitが追いつかなくなった scionは常時オンライン前提でサーバー中心、階層キャッシュを使う 通常規模のリポジトリではgitのままでよい anthropic git ci 2026-10-14 インフラ"><time datetime="2026-10-14">10-14</time><span class="badge badge--infra">インフラ</span><a href="notes/2026-10-14-anthropic-scion-source-control/index.html">AnthropicがgitをやめてScionを作った理由</a></li>
+          <li class="note-row" data-category="design" data-tags="アーキテクト|資格" data-search="itエンジニアの「アーキテクト」という肩書き、整理してみる it業界で曖昧に使われがちな「アーキテクト」という肩書きを整理した。ソフトウェア・ソリューション・エンタープライズという対象範囲の違いから、資格制度まで見ていく。 アーキテクトという肩書きの範囲を整理するとき 肩書きはソフトウェア、ソリューション、エンタープライズで範囲が違う togafのbdatで対象を分けて考える 名刺ではなく責任範囲を本人に確認する アーキテクト 資格 2026-10-04 設計"><time datetime="2026-10-04">10-04</time><span class="badge badge--design">設計</span><a href="notes/2026-10-04-it-architect-roles/index.html">ITエンジニアの「アーキテクト」という肩書き、整理してみる</a></li>
         </ul>
-      </li>
-      <li class="note-card" data-category="infra">
-        <div class="note-card__head">
-          <span class="badge badge--infra">インフラ</span>
-          <time datetime="2026-10-14">2026-10-14</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-10-14-anthropic-scion-source-control/index.html">AnthropicがgitをやめてScionを作った理由</a>
-        </h2>
-        <p class="note-card__summary">1日3万件のコードがマージされるようになったAnthropicは、gitをやめて自社製のScionを作りました。常時オンライン前提の設計、サーバー中心のデータ構造、階層キャッシュ、7人で5か月という開発体制を元記事に沿って読み解きます。</p>
-        <ul class="note-card__tags">
-          <li>#Anthropic</li><li>#Scion</li><li>#git</li><li>#バージョン管理</li><li>#モノレポ</li><li>#CI</li><li>#AIエージェント</li>
+      </div>
+      <div class="archive__month">
+        <h3>2026年9月</h3>
+        <ul class="note-rows">
+          <li class="note-row" data-category="agent" data-tags="Microsoft 365 Copilot|Agent Skills" data-search="m365 copilotの「ハーネス設定」機能を調べる、skillsのskill.mdがclaudeとほぼ同じだった m365 copilotのskills・instructions・agent builderなど設定機能を調べた。skillsのskill.mdがclaudeのagent skillsとほぼ同じ形式だった。 m365 copilotでどこまで挙動を設定できるか確認するとき 指示と記憶は個人、agent builderとcopilot studioは組織向け skillsのskill.mdはclaudeのagent skillsとほぼ同じ形式 使える機能は組織とライセンスで異なる microsoft 365 copilot agent skills 2026-09-29 aiエージェント・開発支援"><time datetime="2026-09-29">09-29</time><span class="badge badge--agent">AIエージェント・開発支援</span><a href="notes/2026-09-29-m365-copilot-harness-config/index.html">M365 Copilotの「ハーネス設定」機能を調べる、SkillsのSKILL.mdがClaudeとほぼ同じだった</a></li>
+          <li class="note-row" data-category="model" data-tags="LLM|深層学習" data-search="生成aiの土台になった論文、transformerの仕組みをやさしく解説する chatgptやclaudeなど今の生成aiは、2017年にgoogleが発表した論文のtransformerが土台になっている。核心のself-attentionという仕組みを初心者向けに整理した。 self-attentionを短時間で思い出すとき self-attentionは文中の全単語の関係を一度に計算する 順序はpositional encodingで与える 並列化しやすいことが普及を後押しした llm 深層学習 2026-09-27 aiモデル・基礎技術"><time datetime="2026-09-27">09-27</time><span class="badge badge--model">AIモデル・基礎技術</span><a href="notes/2026-09-27-transformer-basics/index.html">生成AIの土台になった論文、Transformerの仕組みをやさしく解説する</a></li>
+          <li class="note-row" data-category="model" data-tags="LLM|AIエージェント" data-search="急に見かけるようになった「jev」の正体、文章を書かないaiモデルを調べてみた ここ数日話題の「jev」はaiエージェント本体ではなく、文章を書かずに型付きの意思決定だけを返すtypesafe aiの新モデル。仕組みと賛否両論の受け止められ方を整理した。 小さな判断だけを高速化するモデルを検討するとき jevは文章を書かず、型付きの判断を返すモデル 速さと価格はtypesafeの発表値で、独立検証はこれから 「ゼロショット分類器では」という指摘もある llm aiエージェント 2026-09-23 aiモデル・基礎技術"><time datetime="2026-09-23">09-23</time><span class="badge badge--model">AIモデル・基礎技術</span><a href="notes/2026-09-23-jev-ai-decision-model/index.html">急に見かけるようになった「Jev」の正体、文章を書かないAIモデルを調べてみた</a></li>
+          <li class="note-row" data-category="model" data-tags="LLM|ベンチマーク|OpenAI" data-search="gpt-6 astraはagiなのか、ベンチマークの数字を追いかけてみる openaiが発表したgpt-6 astraは「agiの入り口」と話題になったが、同じarc-agiベンチマークで発表元と第三者では点数が大きく食い違う。数字の読み方を初心者向けに整理した。 モデル発表のベンチマーク数字を読むとき arc-agi-3のスコアは測定環境で大きく変わる arc prize自身が「agi達成の証明ではない」としている 発表元と第三者の条件をそろえて比べる llm ベンチマーク openai 2026-09-05 aiモデル・基礎技術"><time datetime="2026-09-05">09-05</time><span class="badge badge--model">AIモデル・基礎技術</span><a href="notes/2026-09-05-gpt-6-astra-agi-benchmark/index.html">GPT-6 AstraはAGIなのか、ベンチマークの数字を追いかけてみる</a></li>
+          <li class="note-row" data-category="agent" data-tags="GitHub Copilot|マルチエージェント" data-search="github copilotの/fleetモードで複数エージェントを同時に走らせる仕組み github copilot cliの/fleetコマンドは、1つの指示をオーケストレーターが作業単位に分解し、複数のサブエージェントへ並列で割り振る機能だ。仕組みと使いどころ、コスト面の注意点を整理した。 copilot cliで作業を並列に割りたいとき /fleetはオーケストレーターが作業を分解してサブエージェントに割る 実行前に分解の一覧を確認する 並列数に応じて消費クレジットも増える github copilot マルチエージェント 2026-09-04 aiエージェント・開発支援"><time datetime="2026-09-04">09-04</time><span class="badge badge--agent">AIエージェント・開発支援</span><a href="notes/2026-09-04-github-copilot-fleet-mode/index.html">GitHub Copilotの/fleetモードで複数エージェントを同時に走らせる仕組み</a></li>
+          <li class="note-row" data-category="security" data-tags="MLOps|サプライチェーン|Python" data-search="モデルを読み込むだけでコードが走る、mlopsのセキュリティリスクと対策 mlopsではコードに加え学習データとモデルも守る対象になる。モデルを読み込むだけでコードが走る問題を手元で再現しつつ、owaspやmitre atlasを手がかりに対策を整理する。 学習済みモデルを読み込む前の安全確認 pickle形式のモデルは読み込むだけでコードが走る 最初の一手はsafetensorsへの移行 依存ライブラリと同じくモデルの出所を確認する mlops サプライチェーン python 2026-09-02 セキュリティ"><time datetime="2026-09-02">09-02</time><span class="badge badge--security">セキュリティ</span><a href="notes/2026-09-02-mlops-security/index.html">モデルを読み込むだけでコードが走る、MLOpsのセキュリティリスクと対策</a></li>
         </ul>
-      </li>
-      <li class="note-card" data-category="design">
-        <div class="note-card__head">
-          <span class="badge badge--design">設計</span>
-          <time datetime="2026-10-04">2026-10-04</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-10-04-it-architect-roles/index.html">ITエンジニアの「アーキテクト」という肩書き、整理してみる</a>
-        </h2>
-        <p class="note-card__summary">IT業界で曖昧に使われがちな「アーキテクト」という肩書きを整理した。ソフトウェア・ソリューション・エンタープライズという対象範囲の違いから、資格制度まで見ていく。</p>
-        <ul class="note-card__tags">
-          <li>#アーキテクト</li>
-          <li>#エンタープライズアーキテクト</li>
-          <li>#TOGAF</li>
-          <li>#システムアーキテクト試験</li>
+      </div>
+      <div class="archive__month">
+        <h3>2026年8月</h3>
+        <ul class="note-rows">
+          <li class="note-row" data-category="agent" data-tags="Claude Code|Agent Skills|設計" data-search="実装前にとことん問い詰める、grilling・domain-modeling・grill-with-docsという3つのskills claude codeの著名なskills、grilling・domain-modeling・grill-with-docsの中身をskill.mdから読み解く。実装前にaiへ質問攻めにさせ、決定をその場で書き残す仕組みを整理する。 実装前に要件を詰める進め方を真似したいとき grillingは番号と推奨回答つきの質問で合意まで詰める domain-modelingは決まった用語をcontext.mdに記録する 決定は人間、調べ物と記録はエージェントが担う claude code agent skills 設計 2026-08-31 aiエージェント・開発支援"><time datetime="2026-08-31">08-31</time><span class="badge badge--agent">AIエージェント・開発支援</span><a href="notes/2026-08-31-claude-skills-grilling-domain-modeling/index.html">実装前にとことん問い詰める、grilling・domain-modeling・grill-with-docsという3つのSkills</a></li>
+          <li class="note-row" data-category="agent" data-tags="Claude Code|GitHub Copilot|OpenAI Codex|マルチエージェント" data-search="並列で動くエージェントは互いに話すか、claude code・copilot・codexの設計を比べる claude code・github copilot・openai codexの並列エージェント機能を、各社公式ドキュメントで裏取りしながら比較する。ワーカー同士が直接会話するか報告するだけかという設計の違いに注目した。 並列エージェント機能をどれにするか選ぶとき ワーカー同士が直接話せるのはclaude codeのagent teams（実験的） 決まった分割の高速化は/fleet、投げて後で見るならcodexのクラウド 速度の比較数字は条件がまちまちなので鵜呑みにしない claude code github copilot openai codex マルチエージェント 2026-08-26 aiエージェント・開発支援"><time datetime="2026-08-26">08-26</time><span class="badge badge--agent">AIエージェント・開発支援</span><a href="notes/2026-08-26-coding-agents-parallel-comparison/index.html">並列で動くエージェントは互いに話すか、Claude Code・Copilot・Codexの設計を比べる</a></li>
+          <li class="note-row" data-category="agent" data-tags="Agent Skills|AIエージェント|Claude Code" data-search="必要な時だけ専門知識を読み込む、aiエージェントのagent skills入門 aiエージェントに専門知識を教える仕組みagent skillsを、なぜ生まれたか、どう読み込まれるか（プログレッシブディスクロージャー）、既存の仕組みとの違いまで、たとえ話を交えて易しく解説する。 skill.mdを書き始める前の仕組みの確認 スキルはskill.mdを含むただのフォルダ 名前と説明だけ先に読み、必要になったら本文や資料を読む 同じ指示を何度も貼っている作業はスキル化の候補 agent skills aiエージェント claude code 2026-08-23 aiエージェント・開発支援"><time datetime="2026-08-23">08-23</time><span class="badge badge--agent">AIエージェント・開発支援</span><a href="notes/2026-08-23-agent-skills-eli5/index.html">必要な時だけ専門知識を読み込む、AIエージェントのAgent Skills入門</a></li>
+          <li class="note-row" data-category="tools" data-tags="クラウドストレージ|AWS|料金" data-search="スマホの写真の保存先、google driveとamazon s3を比較する スマホの写真をどこに保存するか、google driveとamazon s3を料金と使い勝手で比較する。公式の最新料金をもとに100gbと2tbで実際にいくらかかるか計算し、バックアップの手軽さの違いも整理する。 写真のバックアップ先を決めるとき 個人の写真保存はgoogle oneが手軽で料金面も有利 amazonプライム会員ならamazon photosも候補 s3はプログラムからの操作やaws連携が要る場合向け クラウドストレージ aws 料金 2026-08-20 ツール"><time datetime="2026-08-20">08-20</time><span class="badge badge--tools">ツール</span><a href="notes/2026-08-20-google-drive-vs-s3/index.html">スマホの写真の保存先、Google DriveとAmazon S3を比較する</a></li>
+          <li class="note-row" data-category="agent" data-tags="Anthropic|AIエージェント|MCP" data-search="anthropic公式記事に見るaiエージェント構築のベストプラクティス anthropicが公式に公開しているaiエージェント構築のベストプラクティス記事群を、設計思想・構成要素・実行基盤・評価・mcpというテーマ別に整理し、要点とリンクをまとめた参照用ノート。 anthropic公式のエージェント記事を探すときの索引 最初はbuilding effective ai agentsとclaude codeのベストプラクティス ツールや文脈の精度はwriting effective toolsとcontext engineering 要約ではなく索引なので、詳細はリンク先の原文を読む anthropic aiエージェント mcp 2026-08-20 aiエージェント・開発支援"><time datetime="2026-08-20">08-20</time><span class="badge badge--agent">AIエージェント・開発支援</span><a href="notes/2026-08-20-anthropic-agent-best-practices/index.html">Anthropic公式記事に見るAIエージェント構築のベストプラクティス</a></li>
+          <li class="note-row" data-category="tools" data-tags="Python|深層学習|PyTorch" data-search="tqdmで深層学習の学習ループを可視化する gpuが黙って回り続ける学習ループの不安を、tqdmのプログレスバーで解消する。基本の使い方からloss監視、ネストしたバー、ciでのログ肥大化対策まで実際に動かして確かめた内容を整理する。 学習ループに進捗バーを入れるコードが欲しいとき ループをtqdm()で包み、lossはset_postfix()で出す printの代わりにtqdm.write()を使う ciではdisableとmininterval、ノートブックはtqdm.autoを使う python 深層学習 pytorch 2026-08-15 ツール"><time datetime="2026-08-15">08-15</time><span class="badge badge--tools">ツール</span><a href="notes/2026-08-15-tqdm-deep-learning/index.html">tqdmで深層学習の学習ループを可視化する</a></li>
+          <li class="note-row" data-category="tools" data-tags="Cloudflare|プライバシー|GitHub Pages" data-search="cookieを使わないアクセス解析、cloudflare web analyticsを静的サイトに入れる github pages にはアクセス解析が付いてこない。cookie も同意バナーも要らない cloudflare web analytics を、ビーコンの仕組みから訪問数の数え方、広告ブロッカーやサンプリングという弱点まで整理する。 静的サイトに軽いアクセス解析を入れるとき cookieを使わず、scriptを1行貼るだけで入る 訪問数や表示速度は見えるが、正確な実数は期待しない 個別の回遊追跡が要るなら別の道具を選ぶ cloudflare プライバシー github pages 2026-08-14 ツール"><time datetime="2026-08-14">08-14</time><span class="badge badge--tools">ツール</span><a href="notes/2026-08-14-cloudflare-web-analytics/index.html">Cookieを使わないアクセス解析、Cloudflare Web Analyticsを静的サイトに入れる</a></li>
+          <li class="note-row" data-category="model" data-tags="LLM|LLM推論|AIチップ" data-search="gpt-5.6 sol ultrafastを支えるcerebras、ウェハーを切らないaiチップの話 openaiがgpt-5.6 sol ultrafastを発表した。最大750トークン/秒という速度を支えるのはcerebrasのウェハースケールチップ。llm推論がメモリ帯域で詰まる理由から、ウェハーを切らない設計の狙いまで整理する。 llmの出力速度が何で決まるかを説明するとき 推論の速度はメモリ帯域で頭打ちになりやすい cerebrasはウェハーを切らずに1枚のチップにして帯域を稼ぐ 「最大」の速度は測定条件が非公開なので自分の負荷で測る llm llm推論 aiチップ 2026-08-14 aiモデル・基礎技術"><time datetime="2026-08-14">08-14</time><span class="badge badge--model">AIモデル・基礎技術</span><a href="notes/2026-08-14-cerebras-wafer-scale/index.html">GPT-5.6 Sol Ultrafastを支えるCerebras、ウェハーを切らないAIチップの話</a></li>
+          <li class="note-row" data-category="infra" data-tags="Docker|AIエージェント|サンドボックス" data-search="docker sandboxesでaiエージェントを安全に自律実行する仕組み dockerが発表したdocker sandboxesは、aiコーディングエージェントを専用カーネルのマイクロvmに閉じ込め、権限プロンプトなしの自律実行を安全にする機能。コンテナ・フルvmとの違いを仕組みから整理する。 エージェントを確認なしで走らせる隔離環境を選ぶとき サンドボックスの実体は専用カーネルを持つマイクロvm 中に独立したdockerデーモンがあり、ホストと分かれる コンテナより重いので、並列数が多いとリソースに注意 docker aiエージェント サンドボックス 2026-08-13 インフラ"><time datetime="2026-08-13">08-13</time><span class="badge badge--infra">インフラ</span><a href="notes/2026-08-13-docker-sandboxes/index.html">Docker SandboxesでAIエージェントを安全に自律実行する仕組み</a></li>
         </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-09-29">2026-09-29</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-09-29-m365-copilot-harness-config/index.html">M365 Copilotの「ハーネス設定」機能を調べる、SkillsのSKILL.mdがClaudeとほぼ同じだった</a>
-        </h2>
-        <p class="note-card__summary">M365 CopilotのSkills・Instructions・Agent Builderなど設定機能を調べた。SkillsのSKILL.mdがClaudeのAgent Skillsとほぼ同じ形式だった。</p>
-        <ul class="note-card__tags">
-          <li>#Microsoft 365 Copilot</li>
-          <li>#Agent Skills</li>
-          <li>#Copilot Cowork</li>
-          <li>#Agent Builder</li>
+      </div>
+      <div class="archive__month">
+        <h3>2026年7月</h3>
+        <ul class="note-rows">
+          <li class="note-row" data-category="tools" data-tags="Obsidian|Markdown|ナレッジ管理" data-search="手元の markdown ファイルで育てる第二の脳、obsidian 入門 ノートを手元の markdown ファイルとして持てるツール obsidian を、vault の考え方から内部リンク・バックリンク・グラフビュー・プラグイン・複数端末での同期まで、実際に触った所感を交えて初心者向けに整理する。 手元のmarkdownでメモを育てる方法の確認 実体は手元のフォルダのmarkdownファイル [[ノート名]]の内部リンクとバックリンクが中心 共同編集や手軽さ最優先なら他のツールが向く obsidian markdown ナレッジ管理 2026-07-24 ツール"><time datetime="2026-07-24">07-24</time><span class="badge badge--tools">ツール</span><a href="notes/2026-07-24-obsidian-basics/index.html">手元の Markdown ファイルで育てる第二の脳、Obsidian 入門</a></li>
+          <li class="note-row" data-category="aiops" data-tags="生成AI|内製開発|GitHub Copilot|指標" data-search="生成ai活用レベルはどう測る？ 内製開発の事業会社が押さえたい代表的な指標 生成aiを配ったのに効果が見えない。そんな内製開発の会社向けに、活用レベルを測る代表的な指標を、利用の広さ・dora・space・組織の成熟度という4つの視点で、先行指標と遅行指標の考え方から平易に整理する。 生成aiの導入効果を上司に説明する指標を選ぶとき 先行指標（導入率、受諾率）と遅行指標（dora four keys）を分ける 体験はspace、組織は成熟度の視点で補う 遅行指標1つに先行指標2〜3個を結び、単一指標に偏らない 生成ai 内製開発 github copilot 指標 2026-07-22 ai運用・活用"><time datetime="2026-07-22">07-22</time><span class="badge badge--aiops">AI運用・活用</span><a href="notes/2026-07-22-genai-adoption-metrics/index.html">生成AI活用レベルはどう測る？ 内製開発の事業会社が押さえたい代表的な指標</a></li>
+          <li class="note-row" data-category="tools" data-tags="Windows" data-search="program files と program files (x86) はなぜ2つある？ — 32bit/64bit 共存の仕組み 64bit windows に「c:\program files」と「c:\program files (x86)」が2つある理由を、32bit/64bit アプリの共存・wow64・system32 と syswow64 の名前の逆転まで初心者向けに解説。 windowsの32bit/64bitのパスで迷ったとき program filesは64bit用、(x86)は32bit用 wow64が32bitアプリのファイルとレジストリのアクセスを振り替える system32が64bit用、syswow64が32bit用で名前が逆 windows 2026-07-21 ツール"><time datetime="2026-07-21">07-21</time><span class="badge badge--tools">ツール</span><a href="notes/2026-07-21-program-files-x86/index.html">Program Files と Program Files (x86) はなぜ2つある？ — 32bit/64bit 共存の仕組み</a></li>
+          <li class="note-row" data-category="design" data-tags="内製開発|役割分担|プロジェクト管理" data-search="内製開発を検討するときの rasci フレームワーク — 「誰が何に責任を持つか」を1枚の表で決める 内製開発を検討するときに役割と責任のあいまいさを解きほぐす「rasci（raci＋support）」を、5つの役割の意味・マトリクスの作り方・内製での使いどころ・落とし穴まで、プロジェクト管理が初めての人にも分かるよう平易に整理。 責任の所在が曖昧な仕事を1枚の表に整理するとき raciにs（支援）を足した5役割で表にする 各タスクのa（説明責任者）は1人にする 外注から内製へ移るときは責任の引き取り先を先に決める 内製開発 役割分担 プロジェクト管理 2026-07-16 設計"><time datetime="2026-07-16">07-16</time><span class="badge badge--design">設計</span><a href="notes/2026-07-16-rasci-framework/index.html">内製開発を検討するときの RASCI フレームワーク — 「誰が何に責任を持つか」を1枚の表で決める</a></li>
+          <li class="note-row" data-category="aiops" data-tags="MLOps|機械学習|CI" data-search="mlops 入門 — 機械学習を「作って終わり」にしない考え方と主要ツール mlops を、通常のソフトウェア開発との違い（コード＋データ＋モデル）から、ml ライフサイクル・自動化・監視・主要ツールまで、データサイエンティスト以外のエンジニアにも分かるよう周辺知識つきで解説。 mlopsの全体像とツールの分類を引くとき 管理対象はコード、データ、モデルの3つ 自動化、監視、再学習のループを回し続ける ツールは一度にそろえず、困った所から1つずつ入れる mlops 機械学習 ci 2026-07-07 ai運用・活用"><time datetime="2026-07-07">07-07</time><span class="badge badge--aiops">AI運用・活用</span><a href="notes/2026-07-07-mlops-basics/index.html">MLOps 入門 — 機械学習を「作って終わり」にしない考え方と主要ツール</a></li>
+          <li class="note-row" data-category="infra" data-tags="Cloudflare|AIエージェント|決済|MCP" data-search="cloudflare「monetization gateway」徹底解説 — webページ・apiを&quot;アクセス課金&quot;できる基盤と競合比較 cloudflareのアクセス課金基盤「monetization gateway」の仕組み（x402プロトコル）と、aws・akamai/tollbit・rsl・stripe等の類似サービスとの違いを整理した比較ノート。 aiクローラーやエージェントへの課金方式を調べるとき http 402を使うx402プロトコルで、アクセス1回ごとに課金する 支払いの検証はcloudflareのエッジで行いオリジンを守る aws wafは同じx402の直接競合で、stripeのacpは別の問題領域 cloudflare aiエージェント 決済 mcp 2026-07-07 インフラ"><time datetime="2026-07-07">07-07</time><span class="badge badge--infra">インフラ</span><a href="notes/2026-07-07-cloudflare-monetization-gateway/index.html">Cloudflare「Monetization Gateway」徹底解説 — Webページ・APIを&quot;アクセス課金&quot;できる基盤と競合比較</a></li>
+          <li class="note-row" data-category="agent" data-tags="AIエージェント|マルチエージェント|設計パターン" data-search="エージェントオーケストレーション入門 — 複数の ai に役割分担させて1つの仕事を仕上げる 複数の ai エージェントに役割分担させて1つの仕事を仕上げる「エージェントオーケストレーション」を、単一エージェントとの違い・構成パターン・落とし穴まで、マルチエージェント未経験のエンジニア向けに平易に整理。 複数エージェントの役割分担を設計するとき オーケストレーター/ワーカー型とレビューループが基本形 サブエージェントはコールドスタート前提で、成果物ファイルで引き継ぐ まず単一で試し、困ってから分担を足す aiエージェント マルチエージェント 設計パターン 2026-07-03 aiエージェント・開発支援"><time datetime="2026-07-03">07-03</time><span class="badge badge--agent">AIエージェント・開発支援</span><a href="notes/2026-07-03-agent-orchestration/index.html">エージェントオーケストレーション入門 — 複数の AI に役割分担させて1つの仕事を仕上げる</a></li>
+          <li class="note-row" data-category="web" data-tags="Next.js|React|フロントエンド" data-search="next.js 入門 — react を「実際に公開できる web サイト」にするフレームワーク react ベースのフレームワーク next.js を、react との役割分担・csr/ssr/ssg などのレンダリング方式・ファイルベースルーティング・server components まで、実際に動かしながら初心者向けに整理。 next.jsの最小構成やレンダリング方式を思い出すとき reactにルーティング、レンダリング、最適化、apiを足すフレームワーク csr/ssr/ssg/isrはhtmlを「いつ・どこで」作るかの違い app routerは既定がserver componentで、操作が要る部分に&quot;use client&quot;を付ける next.js react フロントエンド 2026-07-02 web開発"><time datetime="2026-07-02">07-02</time><span class="badge badge--web">Web開発</span><a href="notes/2026-07-02-nextjs-basics/index.html">Next.js 入門 — React を「実際に公開できる Web サイト」にするフレームワーク</a></li>
+          <li class="note-row" data-category="model" data-tags="画像認識|基盤モデル|転移学習|深層学習" data-search="画像分類のデファクトスタンダード — cnn から vit・基盤モデルまで 画像分類の「いま標準とされる技術」を整理。深層学習に至る歴史、事前学習＋転移学習という定番ワークフロー、resnet・vit・timm などの定番、clip・dinov2 のようなゼロショット分類まで初心者向けに解説。 画像分類を作り始めるときの定番の確認 定番はpytorchとtimm/torchvisionで事前学習済みモデルを転移学習する ラベルが無いうちはclipのゼロショット分類を先に試せる ゼロから学習することはほぼ無い 画像認識 基盤モデル 転移学習 深層学習 2026-07-02 aiモデル・基礎技術"><time datetime="2026-07-02">07-02</time><span class="badge badge--model">AIモデル・基礎技術</span><a href="notes/2026-07-02-image-classification-standards/index.html">画像分類のデファクトスタンダード — CNN から ViT・基盤モデルまで</a></li>
+          <li class="note-row" data-category="model" data-tags="画像認識|基盤モデル|自己教師あり学習|深層学習" data-search="dinov2 とは — ラベルもテキストも使わずに学ぶ「万能の視覚特徴」 meta の視覚基盤モデル dinov2 を、自己蒸留による自己教師あり学習の仕組み・凍結バックボーンとしての強み・テキスト非対応などの弱み・apache 2.0 ライセンス・torch.hub / timm での使い方まで初心者向けに解説。 凍結した特徴抽出器で画像タスクを軽く作りたいとき ラベルもテキストも使わず、自己蒸留で汎用の視覚特徴を学ぶ 凍結したまま軽いヘッドを載せて分類などに使える テキスト指定のゼロショット分類はできない（clipと使い分ける） 画像認識 基盤モデル 自己教師あり学習 深層学習 2026-07-02 aiモデル・基礎技術"><time datetime="2026-07-02">07-02</time><span class="badge badge--model">AIモデル・基礎技術</span><a href="notes/2026-07-02-dinov2-explained/index.html">DINOv2 とは — ラベルもテキストも使わずに学ぶ「万能の視覚特徴」</a></li>
+          <li class="note-row" data-category="model" data-tags="画像認識|物体検出|深層学習" data-search="画像認識における yolo の歴史と最新モデル — 一段階検出器のすすみ方 物体検出の定番 yolo を、二段階検出器との違い・世代ごとの進化（v1〜v12）・派生モデル・map と速度のトレードオフまで初心者向けに整理。 物体検出モデルを選ぶ前の全体像の確認 yoloは「領域候補→分類」の二段階を一段階の回帰にして高速化した 選定の軸は精度(map)と速度(fps)のトレードオフ 実利用ではモデルごとのライセンス確認を忘れない 画像認識 物体検出 深層学習 2026-07-01 aiモデル・基礎技術"><time datetime="2026-07-01">07-01</time><span class="badge badge--model">AIモデル・基礎技術</span><a href="notes/2026-07-01-yolo-history-and-latest-models/index.html">画像認識における YOLO の歴史と最新モデル — 一段階検出器のすすみ方</a></li>
         </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-09-27">2026-09-27</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-09-27-transformer-basics/index.html">生成AIの土台になった論文、Transformerの仕組みをやさしく解説する</a>
-        </h2>
-        <p class="note-card__summary">ChatGPTやClaudeなど今の生成AIは、2017年にGoogleが発表した論文のTransformerが土台になっている。核心のSelf-Attentionという仕組みを初心者向けに整理した。</p>
-        <ul class="note-card__tags">
-          <li>#Transformer</li>
-          <li>#Self-Attention</li>
-          <li>#自然言語処理</li>
-          <li>#深層学習</li>
+      </div>
+      <div class="archive__month">
+        <h3>2026年6月</h3>
+        <ul class="note-rows">
+          <li class="note-row" data-category="security" data-tags="Git|CI|gitleaks|GitHub Actions" data-search="このサイトの作り方 — ガードレールを土台にした技術ノートサイト 技術ノートサイトをガードレール（誤公開防止の仕組み）から先に作った記録。pre-commit・gitleaks・ci・ブランチ保護を初心者向けに周辺知識つきで解説する。 公開リポジトリに機密情報を出さない仕組みを組むとき 記事を書く前にガードレールを先に作る .gitignore、pre-commit+gitleaks、push protection、ci、ブランチ保護の5層で守る 他人のgithub actionはshaで固定し、dependabotで更新する git ci gitleaks github actions 2026-06-28 セキュリティ"><time datetime="2026-06-28">06-28</time><span class="badge badge--security">セキュリティ</span><a href="notes/2026-06-28-how-this-site-is-built/index.html">このサイトの作り方 — ガードレールを土台にした技術ノートサイト</a></li>
         </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-09-23">2026-09-23</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-09-23-jev-ai-decision-model/index.html">急に見かけるようになった「Jev」の正体、文章を書かないAIモデルを調べてみた</a>
-        </h2>
-        <p class="note-card__summary">ここ数日話題の「Jev」はAIエージェント本体ではなく、文章を書かずに型付きの意思決定だけを返すTypeSafe AIの新モデル。仕組みと賛否両論の受け止められ方を整理した。</p>
-        <ul class="note-card__tags">
-          <li>#Jev</li>
-          <li>#TypeSafe AI</li>
-          <li>#AIエージェント</li>
-          <li>#System One Model</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-09-05">2026-09-05</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-09-05-gpt-6-astra-agi-benchmark/index.html">GPT-6 AstraはAGIなのか、ベンチマークの数字を追いかけてみる</a>
-        </h2>
-        <p class="note-card__summary">OpenAIが発表したGPT-6 Astraは「AGIの入り口」と話題になったが、同じARC-AGIベンチマークで発表元と第三者では点数が大きく食い違う。数字の読み方を初心者向けに整理した。</p>
-        <ul class="note-card__tags">
-          <li>#GPT-6 Astra</li>
-          <li>#OpenAI</li>
-          <li>#AGI</li>
-          <li>#ARC-AGI</li>
-          <li>#ベンチマーク</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-09-04">2026-09-04</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-09-04-github-copilot-fleet-mode/index.html">GitHub Copilotの/fleetモードで複数エージェントを同時に走らせる仕組み</a>
-        </h2>
-        <p class="note-card__summary">GitHub Copilot CLIの/fleetコマンドは、1つの指示をオーケストレーターが作業単位に分解し、複数のサブエージェントへ並列で割り振る機能だ。仕組みと使いどころ、コスト面の注意点を整理した。</p>
-        <ul class="note-card__tags">
-          <li>#GitHub Copilot</li>
-          <li>#Copilot CLI</li>
-          <li>#fleet</li>
-          <li>#マルチエージェント</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="security">
-        <div class="note-card__head">
-          <span class="badge badge--security">セキュリティ</span>
-          <time datetime="2026-09-02">2026-09-02</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-09-02-mlops-security/index.html">モデルを読み込むだけでコードが走る、MLOpsのセキュリティリスクと対策</a>
-        </h2>
-        <p class="note-card__summary">MLOpsではコードに加え学習データとモデルも守る対象になる。モデルを読み込むだけでコードが走る問題を手元で再現しつつ、OWASPやMITRE ATLASを手がかりに対策を整理する。</p>
-        <ul class="note-card__tags">
-          <li>#MLOps</li>
-          <li>#セキュリティ</li>
-          <li>#pickle</li>
-          <li>#サプライチェーン</li>
-          <li>#MITRE ATLAS</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-08-31">2026-08-31</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-08-31-claude-skills-grilling-domain-modeling/index.html">実装前にとことん問い詰める、grilling・domain-modeling・grill-with-docsという3つのSkills</a>
-        </h2>
-        <p class="note-card__summary">Claude Codeの著名なSkills、grilling・domain-modeling・grill-with-docsの中身をSKILL.mdから読み解く。実装前にAIへ質問攻めにさせ、決定をその場で書き残す仕組みを整理する。</p>
-        <ul class="note-card__tags">
-          <li>#Claude Code</li>
-          <li>#Agent Skills</li>
-          <li>#ADR</li>
-          <li>#ドメイン駆動設計</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-08-26">2026-08-26</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-08-26-coding-agents-parallel-comparison/index.html">並列で動くエージェントは互いに話すか、Claude Code・Copilot・Codexの設計を比べる</a>
-        </h2>
-        <p class="note-card__summary">Claude Code・GitHub Copilot・OpenAI Codexの並列エージェント機能を、各社公式ドキュメントで裏取りしながら比較する。ワーカー同士が直接会話するか報告するだけかという設計の違いに注目した。</p>
-        <ul class="note-card__tags">
-          <li>#Claude Code</li>
-          <li>#GitHub Copilot</li>
-          <li>#OpenAI Codex</li>
-          <li>#マルチエージェント</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-08-23">2026-08-23</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-08-23-agent-skills-eli5/index.html">必要な時だけ専門知識を読み込む、AIエージェントのAgent Skills入門</a>
-        </h2>
-        <p class="note-card__summary">AIエージェントに専門知識を教える仕組みAgent Skillsを、なぜ生まれたか、どう読み込まれるか（プログレッシブディスクロージャー）、既存の仕組みとの違いまで、たとえ話を交えて易しく解説する。</p>
-        <ul class="note-card__tags">
-          <li>#Agent Skills</li>
-          <li>#Claude Code</li>
-          <li>#AIエージェント</li>
-          <li>#SKILL.md</li>
-          <li>#プロンプトエンジニアリング</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="tools">
-        <div class="note-card__head">
-          <span class="badge badge--tools">ツール</span>
-          <time datetime="2026-08-20">2026-08-20</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-08-20-google-drive-vs-s3/index.html">スマホの写真の保存先、Google DriveとAmazon S3を比較する</a>
-        </h2>
-        <p class="note-card__summary">スマホの写真をどこに保存するか、Google DriveとAmazon S3を料金と使い勝手で比較する。公式の最新料金をもとに100GBと2TBで実際にいくらかかるか計算し、バックアップの手軽さの違いも整理する。</p>
-        <ul class="note-card__tags">
-          <li>#Google Drive</li>
-          <li>#Amazon S3</li>
-          <li>#クラウドストレージ</li>
-          <li>#料金比較</li>
-          <li>#バックアップ</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-08-20">2026-08-20</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-08-20-anthropic-agent-best-practices/index.html">Anthropic公式記事に見るAIエージェント構築のベストプラクティス</a>
-        </h2>
-        <p class="note-card__summary">Anthropicが公式に公開しているAIエージェント構築のベストプラクティス記事群を、設計思想・構成要素・実行基盤・評価・MCPというテーマ別に整理し、要点とリンクをまとめた参照用ノート。</p>
-        <ul class="note-card__tags">
-          <li>#Anthropic</li>
-          <li>#Claude</li>
-          <li>#AIエージェント</li>
-          <li>#MCP</li>
-          <li>#ベストプラクティス</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="tools">
-        <div class="note-card__head">
-          <span class="badge badge--tools">ツール</span>
-          <time datetime="2026-08-15">2026-08-15</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-08-15-tqdm-deep-learning/index.html">tqdmで深層学習の学習ループを可視化する</a>
-        </h2>
-        <p class="note-card__summary">GPUが黙って回り続ける学習ループの不安を、tqdmのプログレスバーで解消する。基本の使い方からloss監視、ネストしたバー、CIでのログ肥大化対策まで実際に動かして確かめた内容を整理する。</p>
-        <ul class="note-card__tags">
-          <li>#tqdm</li>
-          <li>#深層学習</li>
-          <li>#PyTorch</li>
-          <li>#Python</li>
-          <li>#進捗バー</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-08-14">2026-08-14</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-08-14-cerebras-wafer-scale/index.html">GPT-5.6 Sol Ultrafastを支えるCerebras、ウェハーを切らないAIチップの話</a>
-        </h2>
-        <p class="note-card__summary">OpenAIがGPT-5.6 Sol Ultrafastを発表した。最大750トークン/秒という速度を支えるのはCerebrasのウェハースケールチップ。LLM推論がメモリ帯域で詰まる理由から、ウェハーを切らない設計の狙いまで整理する。</p>
-        <ul class="note-card__tags">
-          <li>#Cerebras</li>
-          <li>#LLM推論</li>
-          <li>#GPT-5.6</li>
-          <li>#メモリ帯域</li>
-          <li>#AIチップ</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="tools">
-        <div class="note-card__head">
-          <span class="badge badge--tools">ツール</span>
-          <time datetime="2026-08-14">2026-08-14</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-08-14-cloudflare-web-analytics/index.html">Cookieを使わないアクセス解析、Cloudflare Web Analyticsを静的サイトに入れる</a>
-        </h2>
-        <p class="note-card__summary">GitHub Pages にはアクセス解析が付いてこない。Cookie も同意バナーも要らない Cloudflare Web Analytics を、ビーコンの仕組みから訪問数の数え方、広告ブロッカーやサンプリングという弱点まで整理する。</p>
-        <ul class="note-card__tags">
-          <li>#Cloudflare</li>
-          <li>#アクセス解析</li>
-          <li>#GitHub Pages</li>
-          <li>#プライバシー</li>
-          <li>#Core Web Vitals</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="infra">
-        <div class="note-card__head">
-          <span class="badge badge--infra">インフラ</span>
-          <time datetime="2026-08-13">2026-08-13</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-08-13-docker-sandboxes/index.html">Docker SandboxesでAIエージェントを安全に自律実行する仕組み</a>
-        </h2>
-        <p class="note-card__summary">Dockerが発表したDocker Sandboxesは、AIコーディングエージェントを専用カーネルのマイクロVMに閉じ込め、権限プロンプトなしの自律実行を安全にする機能。コンテナ・フルVMとの違いを仕組みから整理する。</p>
-        <ul class="note-card__tags">
-          <li>#Docker</li>
-          <li>#microVM</li>
-          <li>#AIエージェント</li>
-          <li>#コンテナ</li>
-          <li>#仮想化</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="tools">
-        <div class="note-card__head">
-          <span class="badge badge--tools">ツール</span>
-          <time datetime="2026-07-24">2026-07-24</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-07-24-obsidian-basics/index.html">手元の Markdown ファイルで育てる第二の脳、Obsidian 入門</a>
-        </h2>
-        <p class="note-card__summary">ノートを手元の Markdown ファイルとして持てるツール Obsidian を、Vault の考え方から内部リンク・バックリンク・グラフビュー・プラグイン・複数端末での同期まで、実際に触った所感を交えて初心者向けに整理する。</p>
-        <ul class="note-card__tags">
-          <li>#Obsidian</li>
-          <li>#Markdown</li>
-          <li>#ノート</li>
-          <li>#PKM</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-07-22">2026-07-22</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-07-22-genai-adoption-metrics/index.html">生成AI活用レベルはどう測る？ 内製開発の事業会社が押さえたい代表的な指標</a>
-        </h2>
-        <p class="note-card__summary">生成AIを配ったのに効果が見えない。そんな内製開発の会社向けに、活用レベルを測る代表的な指標を、利用の広さ・DORA・SPACE・組織の成熟度という4つの視点で、先行指標と遅行指標の考え方から平易に整理する。</p>
-        <ul class="note-card__tags">
-          <li>#生成AI</li>
-          <li>#開発生産性</li>
-          <li>#DORA</li>
-          <li>#SPACE</li>
-          <li>#内製開発</li>
-          <li>#GitHub Copilot</li>
-          <li>#指標</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="tools">
-        <div class="note-card__head">
-          <span class="badge badge--tools">ツール</span>
-          <time datetime="2026-07-21">2026-07-21</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-07-21-program-files-x86/index.html">Program Files と Program Files (x86) はなぜ2つある？ — 32bit/64bit 共存の仕組み</a>
-        </h2>
-        <p class="note-card__summary">64bit Windows に「C:\Program Files」と「C:\Program Files (x86)」が2つある理由を、32bit/64bit アプリの共存・WOW64・System32 と SysWOW64 の名前の逆転まで初心者向けに解説。</p>
-        <ul class="note-card__tags">
-          <li>#Windows</li>
-          <li>#64bit</li>
-          <li>#WOW64</li>
-          <li>#Program Files</li>
-          <li>#System32</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="design">
-        <div class="note-card__head">
-          <span class="badge badge--design">設計</span>
-          <time datetime="2026-07-16">2026-07-16</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-07-16-rasci-framework/index.html">内製開発を検討するときの RASCI フレームワーク — 「誰が何に責任を持つか」を1枚の表で決める</a>
-        </h2>
-        <p class="note-card__summary">内製開発を検討するときに役割と責任のあいまいさを解きほぐす「RASCI（RACI＋Support）」を、5つの役割の意味・マトリクスの作り方・内製での使いどころ・落とし穴まで、プロジェクト管理が初めての人にも分かるよう平易に整理。</p>
-        <ul class="note-card__tags">
-          <li>#RASCI</li>
-          <li>#RACI</li>
-          <li>#責任分担</li>
-          <li>#内製開発</li>
-          <li>#プロジェクト管理</li>
-          <li>#役割定義</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-07-07">2026-07-07</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-07-07-mlops-basics/index.html">MLOps 入門 — 機械学習を「作って終わり」にしない考え方と主要ツール</a>
-        </h2>
-        <p class="note-card__summary">MLOps を、通常のソフトウェア開発との違い（コード＋データ＋モデル）から、ML ライフサイクル・自動化・監視・主要ツールまで、データサイエンティスト以外のエンジニアにも分かるよう周辺知識つきで解説。</p>
-        <ul class="note-card__tags">
-          <li>#MLOps</li>
-          <li>#機械学習</li>
-          <li>#DevOps</li>
-          <li>#モデル運用</li>
-          <li>#データドリフト</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="infra">
-        <div class="note-card__head">
-          <span class="badge badge--infra">インフラ</span>
-          <time datetime="2026-07-07">2026-07-07</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-07-07-cloudflare-monetization-gateway/index.html">Cloudflare「Monetization Gateway」徹底解説 — Webページ・APIを"アクセス課金"できる基盤と競合比較</a>
-        </h2>
-        <p class="note-card__summary">Cloudflareのアクセス課金基盤「Monetization Gateway」の仕組み（x402プロトコル）と、AWS・Akamai/TollBit・RSL・Stripe等の類似サービスとの違いを整理した比較ノート。</p>
-        <ul class="note-card__tags">
-          <li>#Cloudflare</li>
-          <li>#x402</li>
-          <li>#決済</li>
-          <li>#AIエージェント</li>
-          <li>#Webモネタイズ</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-07-03">2026-07-03</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-07-03-agent-orchestration/index.html">エージェントオーケストレーション入門 — 複数の AI に役割分担させて1つの仕事を仕上げる</a>
-        </h2>
-        <p class="note-card__summary">複数の AI エージェントに役割分担させて1つの仕事を仕上げる「エージェントオーケストレーション」を、単一エージェントとの違い・構成パターン・落とし穴まで、マルチエージェント未経験のエンジニア向けに平易に整理。</p>
-        <ul class="note-card__tags">
-          <li>#エージェント</li>
-          <li>#LLM</li>
-          <li>#オーケストレーション</li>
-          <li>#マルチエージェント</li>
-          <li>#ワークフロー</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-07-02">2026-07-02</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-07-02-dinov2-explained/index.html">DINOv2 とは — ラベルもテキストも使わずに学ぶ「万能の視覚特徴」</a>
-        </h2>
-        <p class="note-card__summary">Meta の視覚基盤モデル DINOv2 を、自己蒸留による自己教師あり学習の仕組み・凍結バックボーンとしての強み・テキスト非対応などの弱み・Apache 2.0 ライセンス・torch.hub / timm での使い方まで初心者向けに解説。</p>
-        <ul class="note-card__tags">
-          <li>#DINOv2</li>
-          <li>#自己教師あり学習</li>
-          <li>#基盤モデル</li>
-          <li>#ViT</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-07-02">2026-07-02</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-07-02-image-classification-standards/index.html">画像分類のデファクトスタンダード — CNN から ViT・基盤モデルまで</a>
-        </h2>
-        <p class="note-card__summary">画像分類の「いま標準とされる技術」を整理。深層学習に至る歴史、事前学習＋転移学習という定番ワークフロー、ResNet・ViT・timm などの定番、CLIP・DINOv2 のようなゼロショット分類まで初心者向けに解説。</p>
-        <ul class="note-card__tags">
-          <li>#画像分類</li>
-          <li>#深層学習</li>
-          <li>#転移学習</li>
-          <li>#基盤モデル</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="web">
-        <div class="note-card__head">
-          <span class="badge badge--web">Web開発</span>
-          <time datetime="2026-07-02">2026-07-02</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-07-02-nextjs-basics/index.html">Next.js 入門 — React を「実際に公開できる Web サイト」にするフレームワーク</a>
-        </h2>
-        <p class="note-card__summary">React ベースのフレームワーク Next.js を、React との役割分担・CSR/SSR/SSG などのレンダリング方式・ファイルベースルーティング・Server Components まで、実際に動かしながら初心者向けに整理。</p>
-        <ul class="note-card__tags">
-          <li>#Next.js</li>
-          <li>#React</li>
-          <li>#フロントエンド</li>
-          <li>#SSR</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="ai">
-        <div class="note-card__head">
-          <span class="badge badge--ai">AI</span>
-          <time datetime="2026-07-01">2026-07-01</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-07-01-yolo-history-and-latest-models/index.html">画像認識における YOLO の歴史と最新モデル — 一段階検出器のすすみ方</a>
-        </h2>
-        <p class="note-card__summary">物体検出の定番 YOLO を、二段階検出器との違い・世代ごとの進化（v1〜v12）・派生モデル・mAP と速度のトレードオフまで初心者向けに整理。</p>
-        <ul class="note-card__tags">
-          <li>#物体検出</li>
-          <li>#YOLO</li>
-          <li>#コンピュータビジョン</li>
-          <li>#深層学習</li>
-        </ul>
-      </li>
-      <li class="note-card" data-category="security">
-        <div class="note-card__head">
-          <span class="badge badge--security">セキュリティ</span>
-          <time datetime="2026-06-28">2026-06-28</time>
-        </div>
-        <h2 class="note-card__title">
-          <a href="notes/2026-06-28-how-this-site-is-built/index.html">このサイトの作り方 — ガードレールを土台にした技術ノートサイト</a>
-        </h2>
-        <p class="note-card__summary">技術ノートサイトをガードレール（誤公開防止の仕組み）から先に作った記録。pre-commit・gitleaks・CI・ブランチ保護を初心者向けに周辺知識つきで解説する。</p>
-        <ul class="note-card__tags">
-          <li>#pre-commit</li>
-          <li>#gitleaks</li>
-          <li>#GitHub Actions</li>
-          <li>#ブランチ保護</li>
-        </ul>
-      </li>
-    </ul>
-    <p class="note-list__empty" hidden>このカテゴリのノートはまだありません。</p>
+      </div>
+    </section>
+<!-- /gen:list -->
+    <p class="note-list__empty" hidden>条件に合うノートはありません。</p>
   </main>
 
   <footer class="site-footer">
     <div class="container">
-      <p>&copy; 2026 tech-memo</p>
+      <p>&copy; 2026-2027 tech-memo</p>
     </div>
   </footer>
 
-  <script>
-    // ノート一覧の絞り込み。カテゴリ（チップ）とキーワード（検索欄）の AND で絞る。
-    // 状態は ?cat= と ?q= に載せるので、絞り込んだ結果をそのまま共有・再訪できる。
-    // 依存なし。JS が動かない場合はカードが全件見えるだけで、閲覧の妨げにはならない。
-    (function () {
-      const chips = Array.from(document.querySelectorAll('.category-filter__chip'));
-      const cards = Array.from(document.querySelectorAll('.note-card'));
-      const empty = document.querySelector('.note-list__empty');
-      const input = document.querySelector('.note-search__input');
-      const status = document.querySelector('.note-list__status');
-      const toolbar = document.querySelector('.category-filter');
-      if (!chips.length || !cards.length) return;
-
-      // 検索対象テキストは変化しないので最初に1度だけ作る。
-      // カード全体の textContent なのでタイトル・要約・タグ・日付が対象になる。
-      const haystack = new Map(
-        cards.map((card) => [card, (card.textContent || '').toLowerCase().replace(/\s+/g, ' ')])
-      );
-
-      let category = 'all';
-      let query = '';
-
-      // file:// では origin が null になり history 操作が例外を投げる。
-      // /draft・/publish はローカルファイルを直接開いて表示確認するため、
-      // ここで throw させるとその手順が壊れる。握りつぶすのが正しい。
-      function syncUrl(replace) {
-        try {
-          const url = new URL(window.location.href);
-          if (category === 'all') url.searchParams.delete('cat');
-          else url.searchParams.set('cat', category);
-          if (query) url.searchParams.set('q', query);
-          else url.searchParams.delete('q');
-          history[replace ? 'replaceState' : 'pushState']({ category, query }, '', url);
-        } catch (e) {
-          /* file:// では URL に状態を残せない。絞り込み自体は動く。 */
-        }
-      }
-
-      function readUrl() {
-        try {
-          const params = new URL(window.location.href).searchParams;
-          const cat = params.get('cat');
-          category = chips.some((c) => c.dataset.filter === cat) ? cat : 'all';
-          query = params.get('q') || '';
-        } catch (e) {
-          category = 'all';
-          query = '';
-        }
-      }
-
-      function apply() {
-        const q = query.trim().toLowerCase();
-        let visible = 0;
-        cards.forEach((card) => {
-          const match =
-            (category === 'all' || card.dataset.category === category) &&
-            (!q || haystack.get(card).includes(q));
-          card.hidden = !match;
-          if (match) visible++;
-        });
-
-        chips.forEach((chip) => {
-          const on = chip.dataset.filter === category;
-          chip.setAttribute('aria-pressed', on ? 'true' : 'false');
-          // roving tabindex: Tab では選択中のチップだけに止まり、
-          // チップ間の移動は矢印キーで行う（role="toolbar" の作法）。
-          chip.tabIndex = on ? 0 : -1;
-        });
-
-        if (empty) empty.hidden = visible !== 0;
-        if (input && input.value !== query) input.value = query;
-        if (status) {
-          status.textContent =
-            visible === cards.length
-              ? cards.length + ' 件すべて表示中'
-              : visible + ' 件表示中（全 ' + cards.length + ' 件）';
-        }
-      }
-
-      chips.forEach((chip) => {
-        chip.addEventListener('click', () => {
-          category = chip.dataset.filter;
-          apply();
-          syncUrl(false); // チップ押下は履歴に残す（戻るで前の絞り込みに戻れる）
-        });
-      });
-
-      // role="toolbar" は「矢印キーで移動できる」ことを支援技術に約束している。
-      // これが無いとマークアップが嘘をつくことになるので実装する。
-      if (toolbar) {
-        toolbar.addEventListener('keydown', (event) => {
-          const current = chips.indexOf(document.activeElement);
-          if (current < 0) return;
-          let next = null;
-          if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (current + 1) % chips.length;
-          else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (current - 1 + chips.length) % chips.length;
-          else if (event.key === 'Home') next = 0;
-          else if (event.key === 'End') next = chips.length - 1;
-          if (next === null) return;
-          event.preventDefault();
-          chips[current].tabIndex = -1;
-          chips[next].tabIndex = 0;
-          chips[next].focus();
-        });
-      }
-
-      if (input) {
-        input.addEventListener('input', () => {
-          query = input.value;
-          apply();
-          syncUrl(true); // 入力1文字ごとに履歴を増やさない
-        });
-      }
-
-      window.addEventListener('popstate', () => {
-        readUrl();
-        apply();
-      });
-
-      readUrl();
-      apply();
-    })();
-  </script>
+  <script src="scripts/index.js"></script>
 </body>
 </html>

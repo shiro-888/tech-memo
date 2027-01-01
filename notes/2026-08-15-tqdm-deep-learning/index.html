@@ -7,7 +7,12 @@
   <meta name="description" content="深層学習の学習ループにPythonのtqdmを組み込み、進捗表示・loss監視・ネストしたバー・CIでのログ肥大化対策までを、実際に動かして確認しながら解説する技術ノート。">
   <meta name="article:category" content="tools">
   <meta name="article:summary" content="GPUが黙って回り続ける学習ループの不安を、tqdmのプログレスバーで解消する。基本の使い方からloss監視、ネストしたバー、CIでのログ肥大化対策まで実際に動かして確かめた内容を整理する。">
-  <meta name="article:tags" content="tqdm,深層学習,PyTorch,Python,進捗バー">
+  <meta name="article:tags" content="Python,深層学習,PyTorch">
+  <meta name="article:verification" content="tested">
+  <meta name="article:usecase" content="学習ループに進捗バーを入れるコードが欲しいとき">
+  <meta name="article:point" content="ループをtqdm()で包み、lossはset_postfix()で出す">
+  <meta name="article:point" content="printの代わりにtqdm.write()を使う">
+  <meta name="article:point" content="CIではdisableとmininterval、ノートブックはtqdm.autoを使う">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +30,44 @@
 
     <article>
       <h1>tqdmで深層学習の学習ループを可視化する</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-08-15" data-stale-days="365">
         <a class="badge-link" href="../../index.html?cat=tools"><span class="badge badge--tools">ツール</span></a>
         <time datetime="2026-08-15">2026-08-15</time>
+        <span>情報の時点 2026-08-15</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Python">#Python</a></li><li><a href="../../index.html?tag=%E6%B7%B1%E5%B1%A4%E5%AD%A6%E7%BF%92">#深層学習</a></li><li><a href="../../index.html?tag=PyTorch">#PyTorch</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>ループをtqdm()で包み、lossはset_postfix()で出す</li>
+          <li>printの代わりにtqdm.write()を使う</li>
+          <li>CIではdisableとmininterval、ノートブックはtqdm.autoを使う</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>学習ループに進捗バーを入れるコードが欲しいとき</dd><dt>検証</dt><dd>手元で実行して確認</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#基本はイテラブルを包むだけ">基本はイテラブルを包むだけ</a></li>
+          <li class="toc__h2"><a href="#バー1行が伝えている情報">バー1行が伝えている情報</a></li>
+          <li class="toc__h2"><a href="#学習ループへの組み込み方">学習ループへの組み込み方</a></li>
+          <li class="toc__h2"><a href="#エポックとバッチを二重に見せる">エポックとバッチを二重に見せる</a></li>
+          <li class="toc__h2"><a href="#printを挟むとバーが崩れる">printを挟むとバーが崩れる</a></li>
+          <li class="toc__h2"><a href="#ciやログファイルに流すと様子が変わる">CIやログファイルに流すと様子が変わる</a></li>
+          <li class="toc__h2"><a href="#jupyterやcolabではimportを変える">JupyterやColabではimportを変える</a></li>
+          <li class="toc__h2"><a href="#複数gpuでは1プロセスだけに絞る">複数GPUでは1プロセスだけに絞る</a></li>
+          <li class="toc__h2"><a href="#最初に覚えておけば十分なこと">最初に覚えておけば十分なこと</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         学習を回している間、ターミナルが何十分も黙り込むことがあります。GPUのファンだけが
@@ -54,15 +89,15 @@
         A Fast, Extensible Progress Bar for Python and CLI（tqdm公式リポジトリの説明より）
       </blockquote>
 
-      <h2>基本はイテラブルを包むだけ</h2>
+      <h2 id="基本はイテラブルを包むだけ">基本はイテラブルを包むだけ</h2>
       <p>
         インストールはpipで一発です。
       </p>
-      <pre><code>pip install tqdm</code></pre>
+      <pre><code class="language-bash">pip install tqdm</code></pre>
       <p>
         使い方も単純で、既存のfor文が回すイテラブルをtqdm()で包むだけです。
       </p>
-      <pre><code>from tqdm import tqdm
+      <pre><code class="language-python">from tqdm import tqdm
 import time
 
 for i in tqdm(range(10000)):
@@ -83,7 +118,7 @@ for i in tqdm(range(10000)):
         見た目が違っても中身の情報は同じなので、慌てる必要はありません。
       </p>
 
-      <h2>バー1行が伝えている情報</h2>
+      <h2 id="バー1行が伝えている情報">バー1行が伝えている情報</h2>
       <p>
         先ほどの1行を分解すると、次の5つのパーツに分かれます。
       </p>
@@ -119,14 +154,14 @@ for i in tqdm(range(10000)):
         <figcaption>図1: バー1行が伝えている5つの情報。実行中はこの並びで左から更新されていきます。</figcaption>
       </figure>
 
-      <h2>学習ループへの組み込み方</h2>
+      <h2 id="学習ループへの組み込み方">学習ループへの組み込み方</h2>
       <p>
         深層学習の学習ループでtqdmが力を発揮するのは、PyTorchのDataLoader
         （学習データを一定件数ずつまとめて取り出す仕組み）をそのまま包んで、バッチごとに
         lossやaccuracyをバーの右端に流し込めるところです。<code>set_postfix()</code>に
         辞書やキーワード引数を渡すと、バーを崩さずに末尾へ追記してくれます。
       </p>
-      <pre><code>from tqdm import tqdm
+      <pre><code class="language-python">from tqdm import tqdm
 
 running_loss = 0.0
 pbar = tqdm(train_loader, desc=f"epoch {epoch}")
@@ -148,7 +183,7 @@ for step, (x, y) in enumerate(pbar, start=1):
         PyTorchの学習ループとしてよく見る定型的な書き方に沿っています。
       </p>
 
-      <h2>エポックとバッチを二重に見せる</h2>
+      <h2 id="エポックとバッチを二重に見せる">エポックとバッチを二重に見せる</h2>
       <p>
         エポックの外ループとバッチの内ループを両方バーにしたいときは、<code>position</code>
         引数で表示行を分けます。内側のバーは1エポックごとに作り直すので、
@@ -156,7 +191,7 @@ for step, (x, y) in enumerate(pbar, start=1):
         エポックを重ねるたびに使い終わったバーが画面にずらずら積み上がっていきます
         （実際にやってみて、スクロールが止まらなくなって気づきました）。
       </p>
-      <pre><code>from tqdm import tqdm, trange
+      <pre><code class="language-python">from tqdm import tqdm, trange
 
 for epoch in trange(EPOCHS, desc="epoch"):
     running_loss = 0.0
@@ -185,7 +220,7 @@ for epoch in trange(EPOCHS, desc="epoch"):
         <figcaption>図2: position引数で外側と内側のバーを別の行に固定します。leave=Falseの内側バーは毎エポック消え、また作られます。</figcaption>
       </figure>
 
-      <h2>printを挟むとバーが崩れる</h2>
+      <h2 id="printを挟むとバーが崩れる">printを挟むとバーが崩れる</h2>
       <p>
         学習ループの途中でチェックポイントの保存やログ出力のために<code>print()</code>を
         呼ぶと、バーの描画が乱れて画面が崩れます。tqdmはカーソルを同じ行に戻して上書きする
@@ -193,7 +228,7 @@ for epoch in trange(EPOCHS, desc="epoch"):
         <code>tqdm.write()</code>を使うと、バーを一瞬どけてメッセージを流し、また同じ場所に
         バーを復元してくれます。
       </p>
-      <pre><code>from tqdm import tqdm
+      <pre><code class="language-python">from tqdm import tqdm
 
 for i in tqdm(range(steps)):
     if i == checkpoint_step:
@@ -205,7 +240,7 @@ for i in tqdm(range(steps)):
         学習中だけログレベルを絞るといった工夫が要ります。
       </p>
 
-      <h2>CIやログファイルに流すと様子が変わる</h2>
+      <h2 id="ciやログファイルに流すと様子が変わる">CIやログファイルに流すと様子が変わる</h2>
       <p>
         ここが個人的に一番ハマったところです。ターミナルで動かしている分には快適なtqdmも、
         標準出力をファイルにリダイレクトしたりCIのログに流したりすると様子が一変します。
@@ -214,7 +249,7 @@ for i in tqdm(range(steps)):
         テキストファイルにはその制御文字ごとそのまま溜まっていきます。試しに30ステップの
         ループをファイルへリダイレクトしてみると、こうなりました。
       </p>
-      <pre><code>$ python train.py &gt; train.log 2&gt;&amp;1
+      <pre><code class="language-bash">$ python train.py &gt; train.log 2&gt;&amp;1
 $ wc -c train.log
 376 train.log</code></pre>
       <p>
@@ -223,7 +258,7 @@ $ wc -c train.log
         表示されます。対策は主に2つで、更新頻度そのものを下げる<code>mininterval</code>と、
         TTYでないときはバーごと出さない<code>disable</code>です。
       </p>
-      <pre><code>import sys
+      <pre><code class="language-python">import sys
 from tqdm import tqdm
 
 for i in tqdm(range(steps), disable=not sys.stdout.isatty()):
@@ -237,23 +272,23 @@ for i in tqdm(range(steps), disable=not sys.stdout.isatty()):
         最終行だけの数バイトになりました。
       </p>
 
-      <h2>JupyterやColabではimportを変える</h2>
+      <h2 id="jupyterやcolabではimportを変える">JupyterやColabではimportを変える</h2>
       <p>
         ノートブック環境でtqdm.tqdmをそのまま使うと、セルの中に文字列のバーが再描画され
         続けて見づらくなります。<code>tqdm.notebook</code>を使うと、ipywidgetsベースの
         本物のプログレスバーウィジェットに切り替わります。
       </p>
-      <pre><code>from tqdm.notebook import tqdm, trange</code></pre>
+      <pre><code class="language-python">from tqdm.notebook import tqdm, trange</code></pre>
       <p>
         スクリプトとノートブックの両方で同じコードを使い回したいなら、<code>tqdm.auto</code>
         が環境を見て適切な実装を選んでくれます。
       </p>
-      <pre><code>from tqdm.auto import tqdm</code></pre>
+      <pre><code class="language-python">from tqdm.auto import tqdm</code></pre>
       <p>
         迷ったらとりあえずtqdm.autoにしておく、くらいの感覚で十分です。
       </p>
 
-      <h2>複数GPUでは1プロセスだけに絞る</h2>
+      <h2 id="複数gpuでは1プロセスだけに絞る">複数GPUでは1プロセスだけに絞る</h2>
       <p>
         DistributedDataParallel（DDP）などでプロセスを複数並べて学習する場合、全プロセスが
         それぞれtqdmを表示すると、同じ内容のバーがプロセス数だけ重なって流れてきます。
@@ -261,7 +296,7 @@ for i in tqdm(range(steps), disable=not sys.stdout.isatty()):
         プロセスだけでバーを出し、他のプロセスは<code>disable=True</code>にしてしまう
         書き方です。
       </p>
-      <pre><code># 擬似コード（イメージ）。実際のrank取得はフレームワークの流儀に従う
+      <pre><code class="language-python"># 擬似コード（イメージ）。実際のrank取得はフレームワークの流儀に従う
 pbar = tqdm(train_loader, disable=(rank != 0))
 </code></pre>
       <p>
@@ -269,7 +304,7 @@ pbar = tqdm(train_loader, disable=(rank != 0))
         イメージです。実際に組むときは使っているフレームワークの流儀に合わせてください。
       </p>
 
-      <h2>最初に覚えておけば十分なこと</h2>
+      <h2 id="最初に覚えておけば十分なこと">最初に覚えておけば十分なこと</h2>
       <p>
         機能はいろいろ挙げましたが、日常的に使うのはごく一部です。for文をtqdm()で包むこと、
         set_postfix()でlossを流すこと、printの代わりにtqdm.write()を使うこと。この3つを
@@ -278,13 +313,27 @@ pbar = tqdm(train_loader, disable=(rank != 0))
         それで十分です。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://github.com/tqdm/tqdm">tqdm（GitHub公式リポジトリ、READMEに全オプションの一覧がある）</a></li>
         <li><a href="https://tqdm.github.io/">tqdm公式ドキュメントサイト</a></li>
         <li><a href="https://pypi.org/project/tqdm/">tqdm（PyPI）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a></li>
+        <li><a href="../2026-09-02-mlops-security/index.html">モデルを読み込むだけでコードが走る、MLOpsのセキュリティリスクと対策</a></li>
+        <li><a href="../2026-09-27-transformer-basics/index.html">生成AIの土台になった論文、Transformerの仕組みをやさしく解説する</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-08-14-cloudflare-web-analytics/index.html">Cookieを使わないアクセス解析、Cloudflare Web Analyticsを静的サイトに入れる</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-08-20-anthropic-agent-best-practices/index.html">Anthropic公式記事に見るAIエージェント構築のベストプラクティス</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -292,5 +341,9 @@ pbar = tqdm(train_loader, disable=(rank != 0))
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

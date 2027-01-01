@@ -7,7 +7,12 @@
   <meta name="description" content="1日のマージ数が10倍を超えたAnthropicが、gitから自社製のバージョン管理システムScionへ5か月で移行した経緯を、設計原則、データ構造、チェックアウトの階層キャッシュ、開発で得た教訓の順に整理した技術ノート。">
   <meta name="article:category" content="infra">
   <meta name="article:summary" content="1日3万件のコードがマージされるようになったAnthropicは、gitをやめて自社製のScionを作りました。常時オンライン前提の設計、サーバー中心のデータ構造、階層キャッシュ、7人で5か月という開発体制を元記事に沿って読み解きます。">
-  <meta name="article:tags" content="Anthropic,Scion,git,バージョン管理,モノレポ,CI,AIエージェント">
+  <meta name="article:tags" content="Anthropic,Git,CI">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="巨大モノレポでgitが詰まる理由を説明するとき">
+  <meta name="article:point" content="AI生成の変更が急増し、分散型のgitが追いつかなくなった">
+  <meta name="article:point" content="Scionは常時オンライン前提でサーバー中心、階層キャッシュを使う">
+  <meta name="article:point" content="通常規模のリポジトリではgitのままでよい">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +30,43 @@
 
     <article>
       <h1>AnthropicがgitをやめてScionを作った理由</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-10-14" data-stale-days="365">
         <a class="badge-link" href="../../index.html?cat=infra"><span class="badge badge--infra">インフラ</span></a>
         <time datetime="2026-10-14">2026-10-14</time>
+        <span>情報の時点 2026-10-14</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Anthropic">#Anthropic</a></li><li><a href="../../index.html?tag=Git">#Git</a></li><li><a href="../../index.html?tag=CI">#CI</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>AI生成の変更が急増し、分散型のgitが追いつかなくなった</li>
+          <li>Scionは常時オンライン前提でサーバー中心、階層キャッシュを使う</li>
+          <li>通常規模のリポジトリではgitのままでよい</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>巨大モノレポでgitが詰まる理由を説明するとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#マージが1日2-500件から3万件へ">マージが1日2,500件から3万件へ</a></li>
+          <li class="toc__h2"><a href="#gitの-分散-という長所が足かせになった">gitの「分散」という長所が足かせになった</a></li>
+          <li class="toc__h2"><a href="#scionを支える6つの設計原則">Scionを支える6つの設計原則</a></li>
+          <li class="toc__h2"><a href="#データ構造はchangesetと派生データの2層">データ構造はchangesetと派生データの2層</a></li>
+          <li class="toc__h2"><a href="#チェックアウトは階層キャッシュで捌く">チェックアウトは階層キャッシュで捌く</a></li>
+          <li class="toc__h2"><a href="#作って分かった6つのこと">作って分かった6つのこと</a></li>
+          <li class="toc__h2"><a href="#gitを置き換えるものではない">gitを置き換えるものではない</a></li>
+          <li class="toc__h2"><a href="#読んでみて">読んでみて</a></li>
+          <li class="toc__h2"><a href="#参考">参考</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         2026年10月13日、Anthropicのエンジニアリングブログに
@@ -48,7 +82,7 @@
         数値や固有名詞はすべて元記事の記載に基づいています。
       </p>
 
-      <h2>マージが1日2,500件から3万件へ</h2>
+      <h2 id="マージが1日2-500件から3万件へ">マージが1日2,500件から3万件へ</h2>
       <p>
         記事の冒頭で示される数字がすべての出発点です。2026年5月の時点で、Anthropicのモノレポに
         マージされるコード変更は1日平均でおよそ2,500件でした。それが9月には1日3万件を超えています。
@@ -77,7 +111,7 @@
         </table>
       </div>
 
-      <h2>gitの「分散」という長所が足かせになった</h2>
+      <h2 id="gitの-分散-という長所が足かせになった">gitの「分散」という長所が足かせになった</h2>
       <p>
         gitは分散型のバージョン管理システムです。どのクローンも完全なリポジトリで、
         オフラインのまま差分の計算、履歴やblame（各行を最後に変更したコミットの表示）の参照、
@@ -147,7 +181,7 @@
         <figcaption>図1: gitを無理にスケールさせていた頃と、Scionの構成の違い。重い計算とデータをクライアントからサーバーへ移した、と読むと分かりやすい。</figcaption>
       </figure>
 
-      <h2>Scionを支える6つの設計原則</h2>
+      <h2 id="scionを支える6つの設計原則">Scionを支える6つの設計原則</h2>
       <p>
         巨大モノレポ向けのソース管理には、GoogleのPiperやMetaのSaplingという先行例があります。
         Scionはそれらの教訓を踏まえつつ、gitとは根本的に違う原則を採りました。
@@ -202,7 +236,7 @@
         ブランチを気軽に切る文化に慣れていると驚きますが、トランクベース開発を突き詰めた結果だと思えば筋は通ります。
       </p>
 
-      <h2>データ構造はchangesetと派生データの2層</h2>
+      <h2 id="データ構造はchangesetと派生データの2層">データ構造はchangesetと派生データの2層</h2>
       <p>
         Scionで作業の単位になるのは「changeset」です。ログ先行書き込み（write-ahead log）の1エントリで、
         gitのコミットが持つ情報の大半を持っています。違いは中身の指し方で、gitのコミットがツリー全体への
@@ -265,7 +299,7 @@
         実際、コピー検出やパスベースのファイル検索用の索引などを、運用しながら何度も追加してきたそうです。
       </p>
 
-      <h2>チェックアウトは階層キャッシュで捌く</h2>
+      <h2 id="チェックアウトは階層キャッシュで捌く">チェックアウトは階層キャッシュで捌く</h2>
       <p>
         Scionのサーバーは少数のフリートで、changesetの取得、差分計算、マージベースの探索、blobの取得など、
         クライアントが必要とする操作をAPIとして提供します。データはすべてコンテンツアドレスなので、
@@ -348,7 +382,7 @@
         チェックアウトは2桁速くなり（数分から数秒へ）、CIだけでCPU容量の25%が浮いたそうです。
       </p>
 
-      <h2>作って分かった6つのこと</h2>
+      <h2 id="作って分かった6つのこと">作って分かった6つのこと</h2>
       <p>
         後半は、Scionを作り運用して得た教訓です。開発を始めたのは、Claude Mythos Previewと
         Claude Tagが社内で使えるようになった時期とほぼ重なります。どちらもScionの必要性を高め、
@@ -410,7 +444,7 @@
         並行した変更同士がぶつかることはありますが、人間が衝突に気づくより早くClaudeが直してしまう、とのことです。
       </p>
 
-      <h2>gitを置き換えるものではない</h2>
+      <h2 id="gitを置き換えるものではない">gitを置き換えるものではない</h2>
       <p>
         記事の最後は、Scionを汎用のgit代替として勧めるものではない、とはっきり書いています。
         ここまでの考え方が意味を持つのは、数万人規模のエンジニアか、大量のエージェントが猛烈にコードを書く
@@ -433,7 +467,7 @@
         GitHub、GitLab、OSSコミュニティと協力していきたい、という言葉で記事は締めくくられています。
       </p>
 
-      <h2>読んでみて</h2>
+      <h2 id="読んでみて">読んでみて</h2>
       <p>
         個人の開発でgitが重いと感じることはまずありません。それでも、Claude Codeのようなエージェントを
         並列で何本も走らせると、ブランチやworktreeが一気に増えて、CIの待ち行列が伸びる感覚は少し分かります。
@@ -447,13 +481,27 @@
         記事全体を通して丁寧でした。
       </p>
 
-      <h2>参考</h2>
+      <h2 id="参考">参考</h2>
       <ul>
         <li><a href="https://www.anthropic.com/engineering/redesigning-source-control">Redesigning source control at Anthropic</a>（Anthropic Engineering, 2026年10月13日）</li>
         <li><a href="https://www.anthropic.com/claude/mythos">Claude Mythos</a>（Anthropic）</li>
         <li><a href="https://www.anthropic.com/news/introducing-claude-tag">Introducing Claude Tag</a>（Anthropic）</li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-06-28-how-this-site-is-built/index.html">このサイトの作り方 — ガードレールを土台にした技術ノートサイト</a></li>
+        <li><a href="../2026-11-24-genai-zdr/index.html">生成AIのZDR（ゼロデータ保持）で何が保証されるのか</a></li>
+        <li><a href="../2026-08-20-anthropic-agent-best-practices/index.html">Anthropic公式記事に見るAIエージェント構築のベストプラクティス</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-10-04-it-architect-roles/index.html">ITエンジニアの「アーキテクト」という肩書き、整理してみる</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-11-23-ai-agent-tech-stack-2026/index.html">AIエージェントの技術スタックを本番案件の目線で整理する</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -461,5 +509,8 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

@@ -5,9 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>実装前にとことん問い詰める、grilling・domain-modeling・grill-with-docsという3つのSkills — tech-memo</title>
   <meta name="description" content="Claude CodeのSkillsとして公開されているgrilling・domain-modeling・grill-with-docsの中身を、実際のSKILL.mdから読み解く。">
-  <meta name="article:category" content="ai">
+  <meta name="article:category" content="agent">
   <meta name="article:summary" content="Claude Codeの著名なSkills、grilling・domain-modeling・grill-with-docsの中身をSKILL.mdから読み解く。実装前にAIへ質問攻めにさせ、決定をその場で書き残す仕組みを整理する。">
-  <meta name="article:tags" content="Claude Code,Agent Skills,ADR,ドメイン駆動設計">
+  <meta name="article:tags" content="Claude Code,Agent Skills,設計">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="実装前に要件を詰める進め方を真似したいとき">
+  <meta name="article:point" content="grillingは番号と推奨回答つきの質問で合意まで詰める">
+  <meta name="article:point" content="domain-modelingは決まった用語をCONTEXT.mdに記録する">
+  <meta name="article:point" content="決定は人間、調べ物と記録はエージェントが担う">
 
   <link rel="stylesheet" href="../../styles/site.css">
 </head>
@@ -24,14 +29,39 @@
 
     <article>
       <h1>実装前にとことん問い詰める、grilling・domain-modeling・grill-with-docsという3つのSkills</h1>
-      <p class="note-meta">
-        <a class="badge-link" href="../../index.html?cat=ai"><span class="badge badge--ai">AI</span></a>
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-08-31" data-stale-days="180">
+        <a class="badge-link" href="../../index.html?cat=agent"><span class="badge badge--agent">AIエージェント・開発支援</span></a>
         <time datetime="2026-08-31">2026-08-31</time>
+        <span>情報の時点 2026-08-31</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Claude%20Code">#Claude Code</a></li><li><a href="../../index.html?tag=Agent%20Skills">#Agent Skills</a></li><li><a href="../../index.html?tag=%E8%A8%AD%E8%A8%88">#設計</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>grillingは番号と推奨回答つきの質問で合意まで詰める</li>
+          <li>domain-modelingは決まった用語をCONTEXT.mdに記録する</li>
+          <li>決定は人間、調べ物と記録はエージェントが担う</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>実装前に要件を詰める進め方を真似したいとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#grilling-ラウンド制でユーザーを問い詰める">grilling、ラウンド制でユーザーを問い詰める</a></li>
+          <li class="toc__h2"><a href="#domain-modeling-決まった用語をその場でcontext-mdへ刻む">domain-modeling、決まった用語をその場でCONTEXT.mdへ刻む</a></li>
+          <li class="toc__h2"><a href="#grill-with-docs-2つを束ねるだけの薄いskill">grill-with-docs、2つを束ねるだけの薄いSkill</a></li>
+          <li class="toc__h2"><a href="#なぜここまで質問攻めにするのか">なぜここまで質問攻めにするのか</a></li>
+          <li class="toc__h2"><a href="#参考">参考</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         Claude Codeには、必要な時だけ専門知識を読み込ませる「Skills」という仕組みがある。今回はその中でも、
@@ -44,7 +74,7 @@
         後から手戻りするより、作り始める前に立ち止まって質問した方が結局は速い、という考え方が土台にある。
       </p>
 
-      <h2>grilling、ラウンド制でユーザーを問い詰める</h2>
+      <h2 id="grilling-ラウンド制でユーザーを問い詰める">grilling、ラウンド制でユーザーを問い詰める</h2>
       <p>
         grillingは、計画や決定についてユーザーを執拗に問い詰め、共通理解に達するまでインタビューを続けるSkillだ。
         「壁打ちして」「厳しく質問して」「grillして」といったフレーズで起動する。
@@ -70,7 +100,7 @@
         13問前後が3ラウンドほどで収束するという。
       </p>
 
-      <h2>domain-modeling、決まった用語をその場でCONTEXT.mdへ刻む</h2>
+      <h2 id="domain-modeling-決まった用語をその場でcontext-mdへ刻む">domain-modeling、決まった用語をその場でCONTEXT.mdへ刻む</h2>
       <p>
         domain-modelingは、プロジェクト固有の用語集を能動的に構築し、研ぎ澄ますSkillだ。単に
         <code>CONTEXT.md</code> を読んで用語を確認するだけならこのSkillの出番ではなく、それはどのSkillでも
@@ -103,7 +133,7 @@
         テンプレートのセクションを埋めることではない、という考え方だ。
       </p>
 
-      <h2>grill-with-docs、2つを束ねるだけの薄いSkill</h2>
+      <h2 id="grill-with-docs-2つを束ねるだけの薄いskill">grill-with-docs、2つを束ねるだけの薄いSkill</h2>
       <p>
         当初「grill-with-adr」という名前で聞いていたが、実際にリポジトリを確認すると正式名称は
         <code>grill-with-docs</code> だった。ADRだけでなく用語集(CONTEXT.md)もあわせて更新するので、
@@ -165,7 +195,7 @@
         <figcaption>図1: grill-with-docsはgrillingとdomain-modelingを呼び出すだけの薄いSkill。grillingで確定した決定や用語を、domain-modelingがCONTEXT.mdとADRへその場で書き残す。</figcaption>
       </figure>
 
-      <h2>なぜここまで質問攻めにするのか</h2>
+      <h2 id="なぜここまで質問攻めにするのか">なぜここまで質問攻めにするのか</h2>
       <p>
         3つのSkillsに共通しているのは「決定は人間のもの、調べ物と記録はエージェントの仕事」という
         一貫した線引きだ。grillingが番号と推奨回答つきの質問形式を機械的なまでに統一しているのも、
@@ -184,7 +214,7 @@
         使いどころを選ぶSkillだと感じた。
       </p>
 
-      <h2>参考</h2>
+      <h2 id="参考">参考</h2>
       <ul>
         <li><a href="https://github.com/mattpocock/skills">GitHub「mattpocock/skills」リポジトリ</a></li>
         <li><a href="https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md">grilling SKILL.md</a></li>
@@ -194,6 +224,20 @@
         <li><a href="https://www.aihero.dev/skills-domain-modeling">aihero.dev「The /domain-modeling Skill」</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-08-23-agent-skills-eli5/index.html">必要な時だけ専門知識を読み込む、AIエージェントのAgent Skills入門</a></li>
+        <li><a href="../2026-09-29-m365-copilot-harness-config/index.html">M365 Copilotの「ハーネス設定」機能を調べる、SkillsのSKILL.mdがClaudeとほぼ同じだった</a></li>
+        <li><a href="../2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-08-26-coding-agents-parallel-comparison/index.html">並列で動くエージェントは互いに話すか、Claude Code・Copilot・Codexの設計を比べる</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-09-02-mlops-security/index.html">モデルを読み込むだけでコードが走る、MLOpsのセキュリティリスクと対策</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -201,5 +245,8 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

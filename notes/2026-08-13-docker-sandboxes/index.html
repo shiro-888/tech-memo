@@ -7,7 +7,12 @@
   <meta name="description" content="Dockerが発表した「Docker Sandboxes」を、AIコーディングエージェントの隔離環境という切り口で解説する。マイクロVMアーキテクチャの仕組みと、従来のコンテナ・フルVMとの違いを整理した技術ノート。">
   <meta name="article:category" content="infra">
   <meta name="article:summary" content="Dockerが発表したDocker Sandboxesは、AIコーディングエージェントを専用カーネルのマイクロVMに閉じ込め、権限プロンプトなしの自律実行を安全にする機能。コンテナ・フルVMとの違いを仕組みから整理する。">
-  <meta name="article:tags" content="Docker,microVM,AIエージェント,コンテナ,仮想化">
+  <meta name="article:tags" content="Docker,AIエージェント,サンドボックス">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="エージェントを確認なしで走らせる隔離環境を選ぶとき">
+  <meta name="article:point" content="サンドボックスの実体は専用カーネルを持つマイクロVM">
+  <meta name="article:point" content="中に独立したDockerデーモンがあり、ホストと分かれる">
+  <meta name="article:point" content="コンテナより重いので、並列数が多いとリソースに注意">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +30,42 @@
 
     <article>
       <h1>Docker SandboxesでAIエージェントを安全に自律実行する仕組み</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-08-13" data-stale-days="365">
         <a class="badge-link" href="../../index.html?cat=infra"><span class="badge badge--infra">インフラ</span></a>
         <time datetime="2026-08-13">2026-08-13</time>
+        <span>情報の時点 2026-08-13</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Docker">#Docker</a></li><li><a href="../../index.html?tag=AI%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88">#AIエージェント</a></li><li><a href="../../index.html?tag=%E3%82%B5%E3%83%B3%E3%83%89%E3%83%9C%E3%83%83%E3%82%AF%E3%82%B9">#サンドボックス</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>サンドボックスの実体は専用カーネルを持つマイクロVM</li>
+          <li>中に独立したDockerデーモンがあり、ホストと分かれる</li>
+          <li>コンテナより重いので、並列数が多いとリソースに注意</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>エージェントを確認なしで走らせる隔離環境を選ぶとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#隔離の基礎知識をおさらいする">隔離の基礎知識をおさらいする</a></li>
+          <li class="toc__h2"><a href="#dockerが発表したsandboxesとは">Dockerが発表したSandboxesとは</a></li>
+          <li class="toc__h2"><a href="#マイクロvmが隔離境界を作る仕組み">マイクロVMが隔離境界を作る仕組み</a></li>
+          <li class="toc__h2"><a href="#コンテナ-フルvmとの違い">コンテナ・フルVMとの違い</a></li>
+          <li class="toc__h2"><a href="#aiエージェントの隔離環境としての使い方">AIエージェントの隔離環境としての使い方</a></li>
+          <li class="toc__h2"><a href="#気になる点">気になる点</a></li>
+          <li class="toc__h2"><a href="#境界をインフラ側に持たせるという発想">境界をインフラ側に持たせるという発想</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         Claude CodeやCodex CLIのようなAIコーディングエージェントは、便利さと引き換えに
@@ -50,7 +83,7 @@
         Docker Sandboxesの仕組みと、従来のコンテナ・仮想マシン（VM）との違いを整理します。
       </p>
 
-      <h2>隔離の基礎知識をおさらいする</h2>
+      <h2 id="隔離の基礎知識をおさらいする">隔離の基礎知識をおさらいする</h2>
       <p>
         Docker Sandboxesを理解するには、まずプログラムを外の世界から閉じ込める手段に
         どんな選択肢があるかを知っておく必要があります。細かい方式はいくつもありますが、
@@ -73,7 +106,7 @@
         領域に、マイクロVMというもう一つの選択肢が育ってきた、というのがここ数年の流れです。
       </p>
 
-      <h2>Dockerが発表したSandboxesとは</h2>
+      <h2 id="dockerが発表したsandboxesとは">Dockerが発表したSandboxesとは</h2>
       <p>
         Docker Sandboxesは、AIコーディングエージェントを1つずつ専用の使い捨て環境に
         閉じ込めるための機能です。Claude Code、Codex CLI、Copilot CLI、Gemini CLI、
@@ -85,7 +118,7 @@
         導入はパッケージマネージャ経由で、公式ドキュメントには次のようなコマンドが
         案内されています（Linux版はUbuntu向け）。
       </p>
-      <pre><code># macOS
+      <pre><code class="language-bash"># macOS
 brew trust docker/tap &amp;&amp; brew install docker/tap/sbx
 
 # Windows
@@ -103,7 +136,7 @@ sudo apt-get install docker-sbx</code></pre>
         壊れたら直すのではなく、捨てて作り直す発想です。
       </p>
 
-      <h2>マイクロVMが隔離境界を作る仕組み</h2>
+      <h2 id="マイクロvmが隔離境界を作る仕組み">マイクロVMが隔離境界を作る仕組み</h2>
       <p>
         Docker Sandboxesの核心は、サンドボックスの実体がコンテナではなくマイクロVMだという
         点にあります。各サンドボックスは自分専用のLinuxカーネルを持ち、内部にはホストとは
@@ -153,7 +186,7 @@ sudo apt-get install docker-sbx</code></pre>
         <figcaption>図1: マイクロVM内にエージェントと独立したDockerデーモンが同居する。ホストへ抜け出す経路自体が存在しない。</figcaption>
       </figure>
 
-      <h2>コンテナ・フルVMとの違い</h2>
+      <h2 id="コンテナ-フルvmとの違い">コンテナ・フルVMとの違い</h2>
       <p>
         隔離の強さと起動の速さはトレードオフになりやすく、これまでの代表的な手法を並べると
         傾向がよく見えます。Dockerが自社ブログで示している比較によると、
@@ -210,7 +243,7 @@ sudo apt-get install docker-sbx</code></pre>
         <figcaption>図2: Docker Sandboxesは、フルVM相当の隔離を保ちながらコンテナに近い起動速度を狙う位置取り。</figcaption>
       </figure>
 
-      <h2>AIエージェントの隔離環境としての使い方</h2>
+      <h2 id="aiエージェントの隔離環境としての使い方">AIエージェントの隔離環境としての使い方</h2>
       <p>
         AIエージェント向けという文脈で見ると、Docker Sandboxesが解決しているのは
         「性善説に頼らないと自律実行させられない」という状態そのものです。従来、
@@ -229,7 +262,7 @@ sudo apt-get install docker-sbx</code></pre>
         それぞれが独立したマイクロVMに入っているため互いに干渉しません。
       </p>
 
-      <h2>気になる点</h2>
+      <h2 id="気になる点">気になる点</h2>
       <p>
         良いことずくめに見えますが、素直に気になる点もいくつかあります。まず、
         マイクロVM化は無料ではありません。コンテナよりは重く、専用カーネルを起動する分の
@@ -252,7 +285,7 @@ sudo apt-get install docker-sbx</code></pre>
         踏み切れた投資なのかもしれません。
       </p>
 
-      <h2>境界をインフラ側に持たせるという発想</h2>
+      <h2 id="境界をインフラ側に持たせるという発想">境界をインフラ側に持たせるという発想</h2>
       <p>
         コンテナとVMのあいだにマイクロVMという第三の選択肢が育ち、それをAIエージェントの
         自律実行という新しい需要が後押しした、というのがDocker Sandboxesの成り立ちです。
@@ -262,7 +295,7 @@ sudo apt-get install docker-sbx</code></pre>
         説得力のある答えの一つだと思います。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://www.docker.com/blog/docker-sandboxes-run-claude-code-and-other-coding-agents-unsupervised-but-safely/">Docker Blog: Docker Sandboxes: Run Claude Code and More Safely（発表内容・対応エージェント・Sandbox Kitsの解説）</a></li>
         <li><a href="https://www.docker.com/blog/why-microvms-the-architecture-behind-docker-sandboxes/">Docker Blog: Why MicroVMs: The Architecture Behind Docker Sandboxes（マイクロVM採用の理由と独自VMMの設計）</a></li>
@@ -270,6 +303,20 @@ sudo apt-get install docker-sbx</code></pre>
         <li><a href="https://www.docker.com/products/docker-sandboxes/">Docker: Docker Sandboxes 製品ページ（インストール方法・対応OS・対応エージェント一覧）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-07-07-cloudflare-monetization-gateway/index.html">Cloudflare「Monetization Gateway」徹底解説 — Webページ・APIを&quot;アクセス課金&quot;できる基盤と競合比較</a></li>
+        <li><a href="../2026-10-14-anthropic-scion-source-control/index.html">AnthropicがgitをやめてScionを作った理由</a></li>
+        <li><a href="../2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-07-24-obsidian-basics/index.html">手元の Markdown ファイルで育てる第二の脳、Obsidian 入門</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-08-14-cerebras-wafer-scale/index.html">GPT-5.6 Sol Ultrafastを支えるCerebras、ウェハーを切らないAIチップの話</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -277,5 +324,9 @@ sudo apt-get install docker-sbx</code></pre>
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

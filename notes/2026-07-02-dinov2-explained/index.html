@@ -5,9 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DINOv2 とは — ラベルもテキストも使わずに学ぶ「万能の視覚特徴」 — tech-memo</title>
   <meta name="description" content="Meta の視覚基盤モデル DINOv2 を初心者向けに解説。自己蒸留による自己教師あり学習の仕組み、凍結バックボーンとしての強み、テキスト非対応などの弱み、Apache 2.0 ライセンス、torch.hub・timm での使い方までを整理。">
-  <meta name="article:category" content="ai">
+  <meta name="article:category" content="model">
   <meta name="article:summary" content="Meta の視覚基盤モデル DINOv2 を、自己蒸留による自己教師あり学習の仕組み・凍結バックボーンとしての強み・テキスト非対応などの弱み・Apache 2.0 ライセンス・torch.hub / timm での使い方まで初心者向けに解説。">
-  <meta name="article:tags" content="DINOv2,自己教師あり学習,基盤モデル,ViT">
+  <meta name="article:tags" content="画像認識,基盤モデル,自己教師あり学習,深層学習">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="凍結した特徴抽出器で画像タスクを軽く作りたいとき">
+  <meta name="article:point" content="ラベルもテキストも使わず、自己蒸留で汎用の視覚特徴を学ぶ">
+  <meta name="article:point" content="凍結したまま軽いヘッドを載せて分類などに使える">
+  <meta name="article:point" content="テキスト指定のゼロショット分類はできない（CLIPと使い分ける）">
+  <meta name="article:series" content="画像認識を順に読む">
+  <meta name="article:series-order" content="3">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +32,45 @@
 
     <article>
       <h1>DINOv2 とは — ラベルもテキストも使わずに学ぶ「万能の視覚特徴」</h1>
-      <p class="note-meta">
-        <a class="badge-link" href="../../index.html?cat=ai"><span class="badge badge--ai">AI</span></a>
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-07-02" data-stale-days="180">
+        <a class="badge-link" href="../../index.html?cat=model"><span class="badge badge--model">AIモデル・基礎技術</span></a>
         <time datetime="2026-07-02">2026-07-02</time>
+        <span>情報の時点 2026-07-02</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=%E7%94%BB%E5%83%8F%E8%AA%8D%E8%AD%98">#画像認識</a></li><li><a href="../../index.html?tag=%E5%9F%BA%E7%9B%A4%E3%83%A2%E3%83%87%E3%83%AB">#基盤モデル</a></li><li><a href="../../index.html?tag=%E8%87%AA%E5%B7%B1%E6%95%99%E5%B8%AB%E3%81%82%E3%82%8A%E5%AD%A6%E7%BF%92">#自己教師あり学習</a></li><li><a href="../../index.html?tag=%E6%B7%B1%E5%B1%A4%E5%AD%A6%E7%BF%92">#深層学習</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>ラベルもテキストも使わず、自己蒸留で汎用の視覚特徴を学ぶ</li>
+          <li>凍結したまま軽いヘッドを載せて分類などに使える</li>
+          <li>テキスト指定のゼロショット分類はできない（CLIPと使い分ける）</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>凍結した特徴抽出器で画像タスクを軽く作りたいとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#前提-自己教師あり学習-ssl-とは">前提: 自己教師あり学習（SSL）とは</a></li>
+          <li class="toc__h2"><a href="#仕組み-自己蒸留-student-と-teacher">仕組み — 自己蒸留（student と teacher）</a></li>
+          <li class="toc__h2"><a href="#学習データとモデルの品ぞろえ">学習データとモデルの品ぞろえ</a></li>
+          <li class="toc__h2"><a href="#強み-なぜ-万能-と言われるのか">強み — なぜ「万能」と言われるのか</a></li>
+          <li class="toc__h2"><a href="#弱み-注意点">弱み・注意点</a></li>
+          <li class="toc__h3"><a href="#補足-dinov2-with-registers">補足: DINOv2 with registers</a></li>
+          <li class="toc__h2"><a href="#ライセンス">ライセンス</a></li>
+          <li class="toc__h2"><a href="#使い方">使い方</a></li>
+          <li class="toc__h2"><a href="#clip-との使い分け">CLIP との使い分け</a></li>
+          <li class="toc__h2"><a href="#まとめ">まとめ</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         <strong>DINOv2</strong>（ディノ・ブイツー）は、Meta AI が公開した
@@ -53,7 +91,7 @@
         ください。
       </p>
 
-      <h2>前提: 自己教師あり学習（SSL）とは</h2>
+      <h2 id="前提-自己教師あり学習-ssl-とは">前提: 自己教師あり学習（SSL）とは</h2>
       <p>
         DINOv2 を理解する鍵は<strong>自己教師あり学習（Self-Supervised
         Learning, SSL）</strong>です。通常の教師あり学習は「画像＋正解ラベル
@@ -68,7 +106,7 @@
         モデルを学習させます。正解ラベルは一切使いません。
       </p>
 
-      <h2>仕組み — 自己蒸留（student と teacher）</h2>
+      <h2 id="仕組み-自己蒸留-student-と-teacher">仕組み — 自己蒸留（student と teacher）</h2>
       <p>
         DINOv2 の学習の中核は<strong>自己蒸留（self-distillation）</strong>と
         呼ばれる方式です。<strong>student（生徒）</strong>と
@@ -140,7 +178,7 @@
         <figcaption>図1: 自己蒸留の流れ。同じ画像の2つの加工ビューを teacher / student に入力し、student を teacher に近づける。teacher は student の重みの移動平均（EMA）で更新される。</figcaption>
       </figure>
 
-      <h2>学習データとモデルの品ぞろえ</h2>
+      <h2 id="学習データとモデルの品ぞろえ">学習データとモデルの品ぞろえ</h2>
       <p>
         DINOv2 の特徴の質を支えているのが、<strong>約1億4200万枚（142M）</strong>の
         画像から成る大規模データセット（LVD-142M）です。単に集めるだけでなく、
@@ -164,7 +202,7 @@
         選び方が現実的です。
       </p>
 
-      <h2>強み — なぜ「万能」と言われるのか</h2>
+      <h2 id="強み-なぜ-万能-と言われるのか">強み — なぜ「万能」と言われるのか</h2>
       <ul>
         <li><strong>凍結したまま使える汎用特徴</strong>：DINOv2 の最大の特徴は、
           モデルを<strong>ファインチューニング（追加学習）せず「凍結」した
@@ -223,7 +261,7 @@
         <figcaption>図2: DINOv2 の使い方。バックボーンは凍結したまま、用途に応じた軽いヘッドだけを学習して付け替える。</figcaption>
       </figure>
 
-      <h2>弱み・注意点</h2>
+      <h2 id="弱み-注意点">弱み・注意点</h2>
       <ul>
         <li><strong>テキストは扱えない</strong>：DINOv2 は画像だけで学習して
           いるため、<strong>CLIP のような「テキストで指定したクラスを
@@ -244,7 +282,7 @@
           必要があります。</li>
       </ul>
 
-      <h3>補足: DINOv2 with registers</h3>
+      <h3 id="補足-dinov2-with-registers">補足: DINOv2 with registers</h3>
       <p>
         上記のアーティファクト問題に対し、Transformer に
         <strong>レジスタ（registers）</strong>と呼ばれる<strong>計算用の
@@ -255,7 +293,7 @@
         提供されています。特に密な特徴を使う用途では、registers 版を選ぶと
         よい場合があります。</p>
 
-      <h2>ライセンス</h2>
+      <h2 id="ライセンス">ライセンス</h2>
       <p>
         DINOv2 の<strong>メインのコードとモデルは Apache License 2.0</strong>で
         提供されており、<strong>商用利用も可能</strong>です（利用時は
@@ -273,12 +311,12 @@
         ライセンスを確認</strong>するのが安全です。
       </p>
 
-      <h2>使い方</h2>
+      <h2 id="使い方">使い方</h2>
       <p>
         公式には <strong>PyTorch の <code>torch.hub</code></strong> から重みを
         読み込めます。次は公式リポジトリで案内されている読み込み方法です。
       </p>
-      <pre><code># 公式: torch.hub から DINOv2 の学習済みモデルを読み込む
+      <pre><code class="language-python"># 公式: torch.hub から DINOv2 の学習済みモデルを読み込む
 import torch
 
 # ViT-S/14（軽量）。他に dinov2_vitb14 / vitl14 / vitg14 など
@@ -294,7 +332,7 @@ model_reg = torch.hub.load('facebookresearch/dinov2', 'dinov2_vitb14_reg')</code
         特徴抽出・線形ヘッドまでの流れを実際に動作確認。学習済み重みの
         取得には別途ダウンロードが発生します）。
       </p>
-      <pre><code># timm: DINOv2 を「特徴抽出器」として使う（num_classes=0 でヘッドを外す）
+      <pre><code class="language-python"># timm: DINOv2 を「特徴抽出器」として使う（num_classes=0 でヘッドを外す）
 import torch, timm
 
 backbone = timm.create_model(
@@ -311,7 +349,7 @@ transform = timm.data.create_transform(**cfg, is_training=False)
 # その特徴に、自分のクラス数の線形分類器を1枚載せる（これだけ学習する）
 head = torch.nn.Linear(768, 10)  # 10 クラス分類の例</code></pre>
 
-      <h2>CLIP との使い分け</h2>
+      <h2 id="clip-との使い分け">CLIP との使い分け</h2>
       <p>
         画像の基盤モデルとしてよく比較されるのが CLIP です。役割が違うので、
         目的で選びます。
@@ -327,7 +365,7 @@ head = torch.nn.Linear(768, 10)  # 10 クラス分類の例</code></pre>
       <p>
         両者は排他ではなく、目的に応じて併用・比較するのが実務的です。</p>
 
-      <h2>まとめ</h2>
+      <h2 id="まとめ">まとめ</h2>
       <p>
         DINOv2 は、<strong>ラベルもテキストも使わない自己蒸留による
         自己教師あり学習</strong>で、<strong>凍結したまま多用途に使える
@@ -344,13 +382,33 @@ head = torch.nn.Linear(768, 10)  # 10 クラス分類の例</code></pre>
         体感できるはずです。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://github.com/facebookresearch/dinov2">DINOv2 公式リポジトリ（Meta AI Research）</a></li>
         <li><a href="https://github.com/facebookresearch/dinov2/blob/main/LICENSE">DINOv2 の LICENSE（Apache License 2.0）</a></li>
         <li><a href="https://github.com/huggingface/pytorch-image-models">timm（pytorch-image-models）— DINOv2 も利用可能</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>シリーズ「画像認識を順に読む」</h2>
+      <ol>
+        <li><a href="../2026-07-01-yolo-history-and-latest-models/index.html">画像認識における YOLO の歴史と最新モデル — 一段階検出器のすすみ方</a></li>
+        <li><a href="../2026-07-02-image-classification-standards/index.html">画像分類のデファクトスタンダード — CNN から ViT・基盤モデルまで</a></li>
+        <li><strong aria-current="page">DINOv2 とは — ラベルもテキストも使わずに学ぶ「万能の視覚特徴」</strong></li>
+      </ol>
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-09-27-transformer-basics/index.html">生成AIの土台になった論文、Transformerの仕組みをやさしく解説する</a></li>
+        <li><a href="../2026-08-15-tqdm-deep-learning/index.html">tqdmで深層学習の学習ループを可視化する</a></li>
+        <li><a href="../2026-09-23-jev-ai-decision-model/index.html">急に見かけるようになった「Jev」の正体、文章を書かないAIモデルを調べてみた</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-07-01-yolo-history-and-latest-models/index.html">画像認識における YOLO の歴史と最新モデル — 一段階検出器のすすみ方</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-07-02-image-classification-standards/index.html">画像分類のデファクトスタンダード — CNN から ViT・基盤モデルまで</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -358,5 +416,9 @@ head = torch.nn.Linear(768, 10)  # 10 クラス分類の例</code></pre>
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

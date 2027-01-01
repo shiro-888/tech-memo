@@ -7,7 +7,12 @@
   <meta name="description" content="Vercel が開発する React フレームワーク Next.js の入門ノート。React との役割分担、CSR・SSR・SSG・ISR の違い、ファイルベースルーティング、Server Components を初心者向けに解説。">
   <meta name="article:category" content="web">
   <meta name="article:summary" content="React ベースのフレームワーク Next.js を、React との役割分担・CSR/SSR/SSG などのレンダリング方式・ファイルベースルーティング・Server Components まで、実際に動かしながら初心者向けに整理。">
-  <meta name="article:tags" content="Next.js,React,フロントエンド,SSR">
+  <meta name="article:tags" content="Next.js,React,フロントエンド">
+  <meta name="article:verification" content="tested">
+  <meta name="article:usecase" content="Next.jsの最小構成やレンダリング方式を思い出すとき">
+  <meta name="article:point" content="Reactにルーティング、レンダリング、最適化、APIを足すフレームワーク">
+  <meta name="article:point" content="CSR/SSR/SSG/ISRはHTMLを「いつ・どこで」作るかの違い">
+  <meta name="article:point" content="App Routerは既定がServer Componentで、操作が要る部分に&quot;use client&quot;を付ける">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +30,47 @@
 
     <article>
       <h1>Next.js 入門 — React を「実際に公開できる Web サイト」にするフレームワーク</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-07-02" data-stale-days="365">
         <a class="badge-link" href="../../index.html?cat=web"><span class="badge badge--web">Web開発</span></a>
         <time datetime="2026-07-02">2026-07-02</time>
+        <span>情報の時点 2026-07-02</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Next.js">#Next.js</a></li><li><a href="../../index.html?tag=React">#React</a></li><li><a href="../../index.html?tag=%E3%83%95%E3%83%AD%E3%83%B3%E3%83%88%E3%82%A8%E3%83%B3%E3%83%89">#フロントエンド</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>Reactにルーティング、レンダリング、最適化、APIを足すフレームワーク</li>
+          <li>CSR/SSR/SSG/ISRはHTMLを「いつ・どこで」作るかの違い</li>
+          <li>App Routerは既定がServer Componentで、操作が要る部分に&quot;use client&quot;を付ける</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>Next.jsの最小構成やレンダリング方式を思い出すとき</dd><dt>検証</dt><dd>手元で実行して確認</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#前提知識-react-とは何だったか">前提知識: React とは何だったか</a></li>
+          <li class="toc__h2"><a href="#react-だけ-では足りないもの-そこを埋めるのが-next-js">React「だけ」では足りないもの — そこを埋めるのが Next.js</a></li>
+          <li class="toc__h2"><a href="#レンダリング方式を理解する-csr-ssr-ssg-isr">レンダリング方式を理解する — CSR / SSR / SSG / ISR</a></li>
+          <li class="toc__h3"><a href="#csr-クライアントサイドレンダリング">CSR（クライアントサイドレンダリング）</a></li>
+          <li class="toc__h3"><a href="#ssr-サーバサイドレンダリング">SSR（サーバサイドレンダリング）</a></li>
+          <li class="toc__h3"><a href="#ssg-静的サイト生成-と-isr">SSG（静的サイト生成）と ISR</a></li>
+          <li class="toc__h2"><a href="#ファイルベースルーティング-フォルダ構成がそのまま-url-になる">ファイルベースルーティング — フォルダ構成がそのまま URL になる</a></li>
+          <li class="toc__h3"><a href="#補足-app-router-と-pages-router">補足: App Router と Pages Router</a></li>
+          <li class="toc__h2"><a href="#server-components-と-client-components">Server Components と Client Components</a></li>
+          <li class="toc__h2"><a href="#動かしてみる-最小構成の-next-js-アプリ">動かしてみる — 最小構成の Next.js アプリ</a></li>
+          <li class="toc__h2"><a href="#next-js-が向いている場面-向いていない場面">Next.js が向いている場面・向いていない場面</a></li>
+          <li class="toc__h2"><a href="#まとめ">まとめ</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         モダンな Web 開発の求人や技術記事で必ずといっていいほど目にする
@@ -51,7 +89,7 @@
         最終的には公式ドキュメントを確認してください。
       </p>
 
-      <h2>前提知識: React とは何だったか</h2>
+      <h2 id="前提知識-react-とは何だったか">前提知識: React とは何だったか</h2>
       <p>
         Next.js は React の上に成り立っているので、まず React を一言で
         おさらいします。<strong>React は「UI（画面の部品）を作るための
@@ -75,7 +113,7 @@
         たくさんの仕事があります。
       </p>
 
-      <h2>React「だけ」では足りないもの — そこを埋めるのが Next.js</h2>
+      <h2 id="react-だけ-では足りないもの-そこを埋めるのが-next-js">React「だけ」では足りないもの — そこを埋めるのが Next.js</h2>
       <p>
         たとえば実際のサイトには複数のページがあり、URL ごとに表示を
         切り替える<strong>ルーティング</strong>が必要です。検索エンジンや
@@ -133,14 +171,14 @@
           ホットリロードなど。設定ファイルをほぼ書かずに始められる。</li>
       </ul>
 
-      <h2>レンダリング方式を理解する — CSR / SSR / SSG / ISR</h2>
+      <h2 id="レンダリング方式を理解する-csr-ssr-ssg-isr">レンダリング方式を理解する — CSR / SSR / SSG / ISR</h2>
       <p>
         Next.js の説明には CSR・SSR・SSG といった略語が頻出します。
         これらは「<strong>HTML をいつ・どこで組み立てるか</strong>」の違いです。
         ここを押さえると Next.js の価値がぐっと分かりやすくなります。
       </p>
 
-      <h3>CSR（クライアントサイドレンダリング）</h3>
+      <h3 id="csr-クライアントサイドレンダリング">CSR（クライアントサイドレンダリング）</h3>
       <p>
         素の React アプリ（いわゆる SPA）の基本形です。サーバはほぼ空の HTML と
         JavaScript を送り、<strong>ブラウザ側で JavaScript を実行して初めて
@@ -149,7 +187,7 @@
         見えにくいという弱点があります。
       </p>
 
-      <h3>SSR（サーバサイドレンダリング）</h3>
+      <h3 id="ssr-サーバサイドレンダリング">SSR（サーバサイドレンダリング）</h3>
       <p>
         リクエストが来るたびに<strong>サーバ側で HTML を組み立ててから</strong>
         ブラウザへ返す方式です。ブラウザは受け取った HTML をすぐ表示できるため
@@ -195,7 +233,7 @@
         <figcaption>図2: CSR はブラウザ側で描画が始まるまで画面が空。SSR は完成した HTML が届くので初回表示が速い。</figcaption>
       </figure>
 
-      <h3>SSG（静的サイト生成）と ISR</h3>
+      <h3 id="ssg-静的サイト生成-と-isr">SSG（静的サイト生成）と ISR</h3>
       <p>
         <strong>SSG（Static Site Generation）</strong>は、SSR をさらに前倒しして
         <strong>ビルド時（デプロイ前）に HTML を作り置き</strong>しておく方式です。
@@ -213,7 +251,7 @@
         静的生成（プリレンダリング）されました。
       </p>
 
-      <h2>ファイルベースルーティング — フォルダ構成がそのまま URL になる</h2>
+      <h2 id="ファイルベースルーティング-フォルダ構成がそのまま-url-になる">ファイルベースルーティング — フォルダ構成がそのまま URL になる</h2>
       <p>
         Next.js では、ルーティング用のライブラリを入れて設定を書く代わりに、
         <strong><code>app</code> フォルダの中の構成がそのまま URL に対応</strong>
@@ -267,7 +305,7 @@
           URL の一部（例: ブログ記事の ID）を変数として受け取る仕組み。</li>
       </ul>
 
-      <h3>補足: App Router と Pages Router</h3>
+      <h3 id="補足-app-router-と-pages-router">補足: App Router と Pages Router</h3>
       <p>
         Next.js の情報を調べると「App Router」「Pages Router」という
         2 つの方式に出会います。<strong>Pages Router</strong> は
@@ -279,7 +317,7 @@
         どちらの方式の話なのかを最初に確認すると混乱しません。
       </p>
 
-      <h2>Server Components と Client Components</h2>
+      <h2 id="server-components-と-client-components">Server Components と Client Components</h2>
       <p>
         App Router の中心概念が <strong>React Server Components</strong> です。
         コンポーネントを「サーバで実行するもの」と「ブラウザで実行するもの」に
@@ -301,7 +339,7 @@
         基本方針です。たとえば次のカウンターは、状態とクリックを扱うので
         クライアントコンポーネントにします（動作確認済み）。
       </p>
-      <pre><code>// app/counter/page.js
+      <pre><code class="language-jsx">// app/counter/page.js
 "use client";
 
 import { useState } from "react";
@@ -315,25 +353,25 @@ export default function Counter() {
   );
 }</code></pre>
 
-      <h2>動かしてみる — 最小構成の Next.js アプリ</h2>
+      <h2 id="動かしてみる-最小構成の-next-js-アプリ">動かしてみる — 最小構成の Next.js アプリ</h2>
       <p>
         新しくプロジェクトを始めるときは、公式のひな形生成コマンドを
         使うのが標準的です（対話形式で TypeScript の有無などを選べます）。
       </p>
-      <pre><code>npx create-next-app@latest my-app</code></pre>
+      <pre><code class="language-bash">npx create-next-app@latest my-app</code></pre>
       <p>
         ただし、仕組みを理解するには<strong>手で最小構成を作ってみる</strong>のが
         一番です。必要なのは 3 つのパッケージと 2 つのファイルだけです。
         以下は実際にビルド・表示を確認した手順です。
       </p>
-      <pre><code>mkdir hello-next &amp;&amp; cd hello-next
+      <pre><code class="language-bash">mkdir hello-next &amp;&amp; cd hello-next
 npm init -y
 npm install next react react-dom</code></pre>
       <p>
         <code>package.json</code> の <code>scripts</code> を次のようにしておくと
         <code>npm run dev</code> などで起動できます。
       </p>
-      <pre><code>{
+      <pre><code class="language-json">{
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -345,7 +383,7 @@ npm install next react react-dom</code></pre>
         トップページの <code>page.js</code> を <code>app</code> フォルダに
         作ります。
       </p>
-      <pre><code>// app/layout.js — 全ページ共通の外枠
+      <pre><code class="language-jsx">// app/layout.js — 全ページ共通の外枠
 export const metadata = { title: "はじめての Next.js" };
 
 export default function RootLayout({ children }) {
@@ -355,14 +393,14 @@ export default function RootLayout({ children }) {
     &lt;/html&gt;
   );
 }</code></pre>
-      <pre><code>// app/page.js — トップページ（URL: /）
+      <pre><code class="language-jsx">// app/page.js — トップページ（URL: /）
 export default function Home() {
   return &lt;h1&gt;こんにちは、Next.js!&lt;/h1&gt;;
 }</code></pre>
       <p>
         ページを増やしたければフォルダを掘るだけです。
       </p>
-      <pre><code>// app/about/page.js — URL: /about
+      <pre><code class="language-jsx">// app/about/page.js — URL: /about
 export default function About() {
   return &lt;h1&gt;このサイトについて&lt;/h1&gt;;
 }</code></pre>
@@ -382,7 +420,7 @@ export default function About() {
 
 ○  (Static)  prerendered as static content</code></pre>
 
-      <h2>Next.js が向いている場面・向いていない場面</h2>
+      <h2 id="next-js-が向いている場面-向いていない場面">Next.js が向いている場面・向いていない場面</h2>
       <ul>
         <li><strong>向いている</strong>：検索エンジンからの流入が大事なメディア・
           EC サイト、表示速度を重視するサイト、ページごとに配信方式を
@@ -397,7 +435,7 @@ export default function About() {
           覚えるぶん、学習コストは素の React より少し増える。</li>
       </ul>
 
-      <h2>まとめ</h2>
+      <h2 id="まとめ">まとめ</h2>
       <p>
         Next.js は、<strong>UI 部品づくりに特化した React に、
         ルーティング・レンダリング・最適化・API といった
@@ -413,12 +451,20 @@ export default function About() {
         公式ドキュメント（下記）のチュートリアルに進むのがおすすめです。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://nextjs.org/docs">Next.js 公式ドキュメント</a></li>
         <li><a href="https://github.com/vercel/next.js">vercel/next.js（公式リポジトリ）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-07-02-image-classification-standards/index.html">画像分類のデファクトスタンダード — CNN から ViT・基盤モデルまで</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-07-03-agent-orchestration/index.html">エージェントオーケストレーション入門 — 複数の AI に役割分担させて1つの仕事を仕上げる</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -426,5 +472,9 @@ export default function About() {
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

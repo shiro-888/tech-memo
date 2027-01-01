@@ -7,7 +7,14 @@
   <meta name="description" content="テストが通るまでClaude Codeを働かせ続ける方法を2通り試しました。/goalとStopフックの違いは、続けるかどうかを誰が判定するかにあります。">
   <meta name="article:category" content="tools">
   <meta name="article:summary" content="テストが通るまでClaude Codeを働かせ続ける方法を2通り試しました。/goalとStopフックの違いは、続けるかどうかを誰が判定するかにあります。">
-  <meta name="article:tags" content="Claude Code,hooks,goal">
+  <meta name="article:tags" content="Claude Code,hooks,AIエージェント">
+  <meta name="article:verification" content="tested">
+  <meta name="article:usecase" content="テストが通るまでClaude Codeを回し続けたいとき">
+  <meta name="article:point" content="今回限りなら/goal、毎回の確認ならStopフック">
+  <meta name="article:point" content="成否をコマンドで決められるならスクリプト型フック">
+  <meta name="article:point" content="繰り返しの上限は自分で持つ">
+  <meta name="article:series" content="Claude Codeを自動で回す">
+  <meta name="article:series-order" content="1">
   <link rel="stylesheet" href="../../styles/site.css">
 </head>
 <body>
@@ -23,20 +30,47 @@
 
     <article>
       <h1>Claude Codeのループを /goal とStopフックで作って比べた</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-12-30" data-stale-days="365">
         <a class="badge-link" href="../../index.html?cat=tools"><span class="badge badge--tools">ツール</span></a>
         <time datetime="2026-12-30">2026-12-30</time>
+        <span>情報の時点 2026-12-30</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Claude%20Code">#Claude Code</a></li><li><a href="../../index.html?tag=hooks">#hooks</a></li><li><a href="../../index.html?tag=AI%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88">#AIエージェント</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>今回限りなら/goal、毎回の確認ならStopフック</li>
+          <li>成否をコマンドで決められるならスクリプト型フック</li>
+          <li>繰り返しの上限は自分で持つ</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>テストが通るまでClaude Codeを回し続けたいとき</dd><dt>検証</dt><dd>手元で実行して確認</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#違いは判定する人">違いは判定する人</a></li>
+          <li class="toc__h2"><a href="#goal-を試した">/goal を試した</a></li>
+          <li class="toc__h2"><a href="#stopフックを試した">Stopフックを試した</a></li>
+          <li class="toc__h2"><a href="#上限は自分で持つ">上限は自分で持つ</a></li>
+          <li class="toc__h2"><a href="#windowsでつまずいた点">Windowsでつまずいた点</a></li>
+          <li class="toc__h2"><a href="#goal-とstopフックの使い分け">/goal とStopフックの使い分け</a></li>
+          <li class="toc__h2"><a href="#参考">参考</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>Claude Codeは1回の応答が終わると、利用者の入力を待ちます。テストが通るまで続けてほしいときは、<code>/goal</code> かStopフックを使うと、応答の終わりごとに続けるかどうかを判定させられます。</p>
 
       <p>練習用に、わざと不具合を3つ入れた小さなPythonのCLIと、7件のテストを用意しました。テストは書き換えないこと、1回の応答で直す不具合は1つだけ、という条件で両方を試しています。</p>
 
-      <h2>違いは判定する人</h2>
+      <h2 id="違いは判定する人">違いは判定する人</h2>
 
       <div class="table-wrap">
         <table>
@@ -50,7 +84,7 @@
         </table>
       </div>
 
-      <h2>/goal を試した</h2>
+      <h2 id="goal-を試した">/goal を試した</h2>
 
       <p>次の1行を入力しました。</p>
 
@@ -61,29 +95,29 @@
 
       <p>気づいたことが1つあります。試した環境はネイティブのWindowsで、<code>python3</code> が動きませんでした。Claudeは代わりに <code>uv run</code> で同じテストを実行し、判定役はその結果を達成と認めました。判定役はコマンドを実行せず、会話に出た内容を読みます。条件にコマンドを書いても、そのコマンドが実行されることまでは保証されません。</p>
 
-      <h2>Stopフックを試した</h2>
+      <h2 id="stopフックを試した">Stopフックを試した</h2>
 
       <p>Stopフックは、Claudeが応答を終えようとするたびに起動するプログラムです。今回のスクリプトは、<code>tests/</code> が変更されていないことを git で確かめてからテストを実行し、失敗していれば次のJSONを返して停止を差し戻します。</p>
 
-      <pre><code>{"decision": "block", "reason": "[1/5] テストがまだ失敗しています。..."}
+      <pre><code class="language-json">{"decision": "block", "reason": "[1/5] テストがまだ失敗しています。..."}
 </code></pre>
 
       <p><code>reason</code> はClaudeに渡るので、テストの失敗内容を入れておくと、次に直す箇所がそのまま伝わります。実行では2回差し戻され、3回目の停止で全テストが成功して終わりました。</p>
 
-      <h2>上限は自分で持つ</h2>
+      <h2 id="上限は自分で持つ">上限は自分で持つ</h2>
 
       <p>Claude Codeには、ツールを使わないまま8回続けて差し戻されると打ち切る仕組みがあります。ツールを使いながら失敗し続ける場合の歯止めにはならないので、スクリプト側で5回を上限にしました。</p>
 
       <p>公式の例にある「<code>stop_hook_active</code> が true ならすぐ終了する」書き方では、続行は1回だけになります。今回は回数をファイルに数え、<code>stop_hook_active</code> は数え直すかどうかの判断に使いました。上限で止まる動きは、実際のセッションではなく、フックに模擬の入力を与えて確かめています。</p>
 
-      <h2>Windowsでつまずいた点</h2>
+      <h2 id="windowsでつまずいた点">Windowsでつまずいた点</h2>
 
       <ul>
         <li><code>python3</code> がMicrosoft Storeの案内用の実行ファイルになっていて動きませんでした。フックの起動コマンドで、<code>python3</code> が使えないときは <code>uv run</code> に切り替えるようにしました</li>
         <li>文字コードの既定が <code>cp932</code> なので、フックの入出力と子プロセスをUTF-8にそろえました</li>
       </ul>
 
-      <h2>/goal とStopフックの使い分け</h2>
+      <h2 id="goal-とstopフックの使い分け">/goal とStopフックの使い分け</h2>
 
       <p>公式ドキュメントでは、<code>/goal</code> は今のセッションだけに効く手軽な指定、Stopフックは設定ファイルに置いてその範囲の全セッションに効く仕組みとされています。<code>/goal</code> の中身は、そのセッション限りのプロンプト型Stopフックです。</p>
 
@@ -114,13 +148,32 @@
 
       <p>両方を同時に有効にすると、応答の終わりにそれぞれが判定します。違いを見たいときは片方ずつ試すと分かりやすいです。</p>
 
-      <h2>参考</h2>
+      <h2 id="参考">参考</h2>
 
       <ul>
         <li><a href="https://code.claude.com/docs/en/goal">https://code.claude.com/docs/en/goal</a></li>
         <li><a href="https://code.claude.com/docs/en/hooks-guide">https://code.claude.com/docs/en/hooks-guide</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>シリーズ「Claude Codeを自動で回す」</h2>
+      <ol>
+        <li><strong aria-current="page">Claude Codeのループを /goal とStopフックで作って比べた</strong></li>
+        <li><a href="../2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a></li>
+      </ol>
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-08-23-agent-skills-eli5/index.html">必要な時だけ専門知識を読み込む、AIエージェントのAgent Skills入門</a></li>
+        <li><a href="../2026-08-31-claude-skills-grilling-domain-modeling/index.html">実装前にとことん問い詰める、grilling・domain-modeling・grill-with-docsという3つのSkills</a></li>
+        <li><a href="../2026-08-26-coding-agents-parallel-comparison/index.html">並列で動くエージェントは互いに話すか、Claude Code・Copilot・Codexの設計を比べる</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-11-24-genai-zdr/index.html">生成AIのZDR（ゼロデータ保持）で何が保証されるのか</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -128,5 +181,9 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

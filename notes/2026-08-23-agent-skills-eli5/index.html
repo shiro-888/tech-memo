@@ -5,9 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>必要な時だけ専門知識を読み込む、AIエージェントのAgent Skills入門 — tech-memo</title>
   <meta name="description" content="AIエージェントに専門知識を教える仕組みAgent Skillsを、その正体からプログレッシブディスクロージャーという読み込み方まで、たとえ話を交えて易しく解説する技術ノート。">
-  <meta name="article:category" content="ai">
+  <meta name="article:category" content="agent">
   <meta name="article:summary" content="AIエージェントに専門知識を教える仕組みAgent Skillsを、なぜ生まれたか、どう読み込まれるか（プログレッシブディスクロージャー）、既存の仕組みとの違いまで、たとえ話を交えて易しく解説する。">
-  <meta name="article:tags" content="Agent Skills,Claude Code,AIエージェント,SKILL.md,プロンプトエンジニアリング">
+  <meta name="article:tags" content="Agent Skills,AIエージェント,Claude Code">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="SKILL.mdを書き始める前の仕組みの確認">
+  <meta name="article:point" content="スキルはSKILL.mdを含むただのフォルダ">
+  <meta name="article:point" content="名前と説明だけ先に読み、必要になったら本文や資料を読む">
+  <meta name="article:point" content="同じ指示を何度も貼っている作業はスキル化の候補">
+  <meta name="article:series" content="AIエージェントの基礎">
+  <meta name="article:series-order" content="3">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +32,42 @@
 
     <article>
       <h1>必要な時だけ専門知識を読み込む、AIエージェントのAgent Skills入門</h1>
-      <p class="note-meta">
-        <a class="badge-link" href="../../index.html?cat=ai"><span class="badge badge--ai">AI</span></a>
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-08-23" data-stale-days="180">
+        <a class="badge-link" href="../../index.html?cat=agent"><span class="badge badge--agent">AIエージェント・開発支援</span></a>
         <time datetime="2026-08-23">2026-08-23</time>
+        <span>情報の時点 2026-08-23</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Agent%20Skills">#Agent Skills</a></li><li><a href="../../index.html?tag=AI%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88">#AIエージェント</a></li><li><a href="../../index.html?tag=Claude%20Code">#Claude Code</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>スキルはSKILL.mdを含むただのフォルダ</li>
+          <li>名前と説明だけ先に読み、必要になったら本文や資料を読む</li>
+          <li>同じ指示を何度も貼っている作業はスキル化の候補</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>SKILL.mdを書き始める前の仕組みの確認</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#そもそも何に困っていたのか">そもそも何に困っていたのか</a></li>
+          <li class="toc__h2"><a href="#中身はただのフォルダ">中身はただのフォルダ</a></li>
+          <li class="toc__h2"><a href="#3段階で-小出し-にする仕組み">3段階で「小出し」にする仕組み</a></li>
+          <li class="toc__h2"><a href="#たとえ話で言うと">たとえ話で言うと</a></li>
+          <li class="toc__h2"><a href="#何が嬉しいのか">何が嬉しいのか</a></li>
+          <li class="toc__h2"><a href="#似た仕組みとの違い">似た仕組みとの違い</a></li>
+          <li class="toc__h2"><a href="#覚えておくといいこと">覚えておくといいこと</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         実はこの記事を書く作業自体、Skillsという仕組みの上で進んでいます。技術ノートの
@@ -46,7 +81,7 @@
         かみ砕いて説明します。
       </p>
 
-      <h2>そもそも何に困っていたのか</h2>
+      <h2 id="そもそも何に困っていたのか">そもそも何に困っていたのか</h2>
       <p>
         AIエージェント（自律的にタスクをこなすAI）は基本的に何でも屋です。コードも
         書けるし文章も書けるし、簡単な調べ物もできます。ただしそれは「広く浅く」の
@@ -61,7 +96,7 @@
         この板挟みを解消するために作られました。
       </p>
 
-      <h2>中身はただのフォルダ</h2>
+      <h2 id="中身はただのフォルダ">中身はただのフォルダ</h2>
       <p>
         Agent Skillの正体は、<code>SKILL.md</code>というファイルを含む、ただの
         フォルダです。
@@ -77,7 +112,7 @@
         （このスキルが何をするものかの説明）を書き、その下に本文として具体的な手順を
         書くだけです。
       </p>
-      <pre><code>---
+      <pre><code class="language-markdown">---
 name: commit-message
 description: gitの差分から適切なコミットメッセージを作る。コミットしたいときに使う
 ---
@@ -87,7 +122,7 @@ description: gitの差分から適切なコミットメッセージを作る。�
 3. 必要なら詳細を箇条書きで補足する
 </code></pre>
 
-      <h2>3段階で「小出し」にする仕組み</h2>
+      <h2 id="3段階で-小出し-にする仕組み">3段階で「小出し」にする仕組み</h2>
       <p>
         Skillsの核心は、<strong>プログレッシブディスクロージャー</strong>
         （段階的な開示）と呼ばれる読み込み方にあります。
@@ -145,7 +180,7 @@ description: gitの差分から適切なコミットメッセージを作る。�
         その都度開くようなイメージです。
       </p>
 
-      <h2>たとえ話で言うと</h2>
+      <h2 id="たとえ話で言うと">たとえ話で言うと</h2>
       <p>
         新しく入った職場を思い浮かべてみてください。入社初日に全部署のマニュアルを
         丸暗記させられることはありません。まずは「経費精算のやり方は総務のマニュアルを
@@ -153,7 +188,7 @@ description: gitの差分から適切なコミットメッセージを作る。�
         そのマニュアルを開く。Agent Skillsがやっていることも、これに近い発想です。
       </p>
 
-      <h2>何が嬉しいのか</h2>
+      <h2 id="何が嬉しいのか">何が嬉しいのか</h2>
       <p>
         一番の利点はコンテキストの節約です。使わない知識は会話に乗ってこないので、
         たくさんのスキルを用意しておいても、普段の会話が重くならずに済みます。
@@ -171,7 +206,7 @@ description: gitの差分から適切なコミットメッセージを作る。�
         点は覚えておく価値があります。
       </p>
 
-      <h2>似た仕組みとの違い</h2>
+      <h2 id="似た仕組みとの違い">似た仕組みとの違い</h2>
       <p>
         紛らわしいので、2つのものと比較しておきます。
       </p>
@@ -189,7 +224,7 @@ description: gitの差分から適切なコミットメッセージを作る。�
         ものではなく、組み合わせて使うものだと考えるとしっくりきます。
       </p>
 
-      <h2>覚えておくといいこと</h2>
+      <h2 id="覚えておくといいこと">覚えておくといいこと</h2>
       <p>
         Agent Skillsを一言で言うと、よく使う手順や専門知識をフォルダに詰めて、必要な時
         だけ開く仕組みです。難しい概念に見えて、実際にやっていることは新人研修の
@@ -197,7 +232,7 @@ description: gitの差分から適切なコミットメッセージを作る。�
         あれば、それは立派なSkill候補です。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://agentskills.io">Agent Skills（agentskills.io、オープン仕様の公式サイト）</a></li>
         <li><a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills">Equipping agents for the real world with Agent Skills（Anthropic Engineering）</a></li>
@@ -205,6 +240,26 @@ description: gitの差分から適切なコミットメッセージを作る。�
         <li><a href="https://github.com/anthropics/skills">anthropics/skills（GitHub、サンプルスキル集）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>シリーズ「AIエージェントの基礎」</h2>
+      <ol>
+        <li><a href="../2026-07-03-agent-orchestration/index.html">エージェントオーケストレーション入門 — 複数の AI に役割分担させて1つの仕事を仕上げる</a></li>
+        <li><a href="../2026-08-20-anthropic-agent-best-practices/index.html">Anthropic公式記事に見るAIエージェント構築のベストプラクティス</a></li>
+        <li><strong aria-current="page">必要な時だけ専門知識を読み込む、AIエージェントのAgent Skills入門</strong></li>
+      </ol>
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-08-31-claude-skills-grilling-domain-modeling/index.html">実装前にとことん問い詰める、grilling・domain-modeling・grill-with-docsという3つのSkills</a></li>
+        <li><a href="../2026-09-29-m365-copilot-harness-config/index.html">M365 Copilotの「ハーネス設定」機能を調べる、SkillsのSKILL.mdがClaudeとほぼ同じだった</a></li>
+        <li><a href="../2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-08-20-google-drive-vs-s3/index.html">スマホの写真の保存先、Google DriveとAmazon S3を比較する</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-08-26-coding-agents-parallel-comparison/index.html">並列で動くエージェントは互いに話すか、Claude Code・Copilot・Codexの設計を比べる</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -212,5 +267,9 @@ description: gitの差分から適切なコミットメッセージを作る。�
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

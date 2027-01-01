@@ -5,9 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>エージェントオーケストレーション入門 — 複数の AI に役割分担させて1つの仕事を仕上げる — tech-memo</title>
   <meta name="description" content="複数の AI エージェントが役割分担・連携して1つのタスクを遂行する「エージェントオーケストレーション」を、単一エージェントとの違い・代表的な構成パターン・このノート自身の制作フローを実例に、初心者向けに周辺知識つきで解説する技術ノート。">
-  <meta name="article:category" content="ai">
+  <meta name="article:category" content="agent">
   <meta name="article:summary" content="複数の AI エージェントに役割分担させて1つの仕事を仕上げる「エージェントオーケストレーション」を、単一エージェントとの違い・構成パターン・落とし穴まで、マルチエージェント未経験のエンジニア向けに平易に整理。">
-  <meta name="article:tags" content="エージェント,LLM,オーケストレーション,マルチエージェント,ワークフロー">
+  <meta name="article:tags" content="AIエージェント,マルチエージェント,設計パターン">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="複数エージェントの役割分担を設計するとき">
+  <meta name="article:point" content="オーケストレーター/ワーカー型とレビューループが基本形">
+  <meta name="article:point" content="サブエージェントはコールドスタート前提で、成果物ファイルで引き継ぐ">
+  <meta name="article:point" content="まず単一で試し、困ってから分担を足す">
+  <meta name="article:series" content="AIエージェントの基礎">
+  <meta name="article:series-order" content="1">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +32,44 @@
 
     <article>
       <h1>エージェントオーケストレーション入門 — 複数の AI に役割分担させて1つの仕事を仕上げる</h1>
-      <p class="note-meta">
-        <a class="badge-link" href="../../index.html?cat=ai"><span class="badge badge--ai">AI</span></a>
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-07-03" data-stale-days="180">
+        <a class="badge-link" href="../../index.html?cat=agent"><span class="badge badge--agent">AIエージェント・開発支援</span></a>
         <time datetime="2026-07-03">2026-07-03</time>
+        <span>情報の時点 2026-07-03</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=AI%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88">#AIエージェント</a></li><li><a href="../../index.html?tag=%E3%83%9E%E3%83%AB%E3%83%81%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88">#マルチエージェント</a></li><li><a href="../../index.html?tag=%E8%A8%AD%E8%A8%88%E3%83%91%E3%82%BF%E3%83%BC%E3%83%B3">#設計パターン</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>オーケストレーター/ワーカー型とレビューループが基本形</li>
+          <li>サブエージェントはコールドスタート前提で、成果物ファイルで引き継ぐ</li>
+          <li>まず単一で試し、困ってから分担を足す</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>複数エージェントの役割分担を設計するとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#エージェントとオーケストレーションとは">エージェントとオーケストレーションとは</a></li>
+          <li class="toc__h2"><a href="#なぜ役割分担が必要か-単一エージェントの限界">なぜ役割分担が必要か — 単一エージェントの限界</a></li>
+          <li class="toc__h3"><a href="#単一エージェント-vs-複数エージェント">単一エージェント vs 複数エージェント</a></li>
+          <li class="toc__h2"><a href="#代表的な構成パターン">代表的な構成パターン</a></li>
+          <li class="toc__h2"><a href="#実例-このノートはどう作られているか-5つの役割">実例：このノートはどう作られているか（5つの役割）</a></li>
+          <li class="toc__h2"><a href="#コンテキストの引き継ぎ-オーケストレーションの肝">コンテキストの引き継ぎ — オーケストレーションの肝</a></li>
+          <li class="toc__h2"><a href="#注意点-落とし穴">注意点・落とし穴</a></li>
+          <li class="toc__h2"><a href="#小さく始めるには">小さく始めるには</a></li>
+          <li class="toc__h2"><a href="#まとめ">まとめ</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         1体の万能な AI にすべてを丸投げするのではなく、<strong>役割の違う複数の AI
@@ -50,7 +87,7 @@
         書かれています</strong>。その制作フローも後半で実例として紹介します。
       </p>
 
-      <h2>エージェントとオーケストレーションとは</h2>
+      <h2 id="エージェントとオーケストレーションとは">エージェントとオーケストレーションとは</h2>
       <p>
         まず土台となる言葉を、身近なイメージに置き換えて整理しておきましょう。
       </p>
@@ -77,7 +114,7 @@
         リーダーが担当者に仕事を割り振り、成果を統合するのとよく似ています。
       </p>
 
-      <h2>なぜ役割分担が必要か — 単一エージェントの限界</h2>
+      <h2 id="なぜ役割分担が必要か-単一エージェントの限界">なぜ役割分担が必要か — 単一エージェントの限界</h2>
       <p>
         「1体の賢い AI にぜんぶ任せればいいのでは？」という疑問はもっともです。実際、
         単純な作業なら単一エージェントで十分です。しかし仕事が大きく複雑になるほど、
@@ -94,7 +131,7 @@
           どこで間違えたのか、どこをやり直せばよいのかが追いにくくなります。</li>
       </ul>
 
-      <h3>単一エージェント vs 複数エージェント</h3>
+      <h3 id="単一エージェント-vs-複数エージェント">単一エージェント vs 複数エージェント</h3>
       <p>
         そこで、仕事を工程ごとに切り分け、それぞれ専門のエージェントに任せる方式が有効になります。
         両者を対比すると違いがはっきりします。
@@ -115,7 +152,7 @@
         オーバーヘッドを上回るときに初めて分割する——この見極めが実務では大切です。
       </p>
 
-      <h2>代表的な構成パターン</h2>
+      <h2 id="代表的な構成パターン">代表的な構成パターン</h2>
       <p>
         エージェントの組み合わせ方には、いくつかの定番パターンがあります。まずは次の4つを
         知っておけば十分です。実際のシステムはこれらを組み合わせて作られます。
@@ -144,7 +181,7 @@
         排他的なものではなく、こうして重ねて使うのが実際的です。
       </p>
 
-      <h2>実例：このノートはどう作られているか（5つの役割）</h2>
+      <h2 id="実例-このノートはどう作られているか-5つの役割">実例：このノートはどう作られているか（5つの役割）</h2>
       <p>
         抽象的な話が続いたので、具体例を見てみましょう。この tech-memo の記事は、次の
         <strong>5つの役割</strong>を持つエージェントの分業で作られています。これは特別な話ではなく、
@@ -175,7 +212,7 @@
         用意されています。
       </p>
 
-      <h2>コンテキストの引き継ぎ — オーケストレーションの肝</h2>
+      <h2 id="コンテキストの引き継ぎ-オーケストレーションの肝">コンテキストの引き継ぎ — オーケストレーションの肝</h2>
       <p>
         複数エージェントを連携させるうえで、<strong>いちばんの肝はコンテキスト（情報）の
         引き継ぎ</strong>です。というのも、多くの構成でサブエージェントは<strong>毎回まっさらな状態で
@@ -251,7 +288,7 @@
         <figcaption>図1: 標準ワークフロー。orchestrator が各役割を順に呼び出す。レビューは計画時と成果物完成時の2か所で行い、不合格ならそれぞれ直前の工程（計画／実行）へ差し戻して循環させる。</figcaption>
       </figure>
 
-      <h2>注意点・落とし穴</h2>
+      <h2 id="注意点-落とし穴">注意点・落とし穴</h2>
       <p>
         複数エージェント化には見返りがある一方、固有の落とし穴もあります。代表的なものを
         「症状 → 対策」の形で挙げます。
@@ -274,7 +311,7 @@
           <strong>実際に困ってから</strong>分担を導入する。</li>
       </ul>
 
-      <h2>小さく始めるには</h2>
+      <h2 id="小さく始めるには">小さく始めるには</h2>
       <p>
         エージェントオーケストレーションは、最初から5役割をそろえる必要はありません。むしろ
         <strong>いちばん効果の出やすいところから、少しずつ</strong>導入するのが現実的です。
@@ -291,7 +328,7 @@
         呼び出しのイメージは、おおむね次のような擬似コードで捉えられます（具体的な書き方は
         利用するフレームワークの公式ドキュメントに従ってください。下記はあくまでイメージです）。
       </p>
-      <pre><code># 擬似コード（イメージ）：作って→点検して→直す、の最小オーケストレーション
+      <pre><code class="language-python"># 擬似コード（イメージ）：作って→点検して→直す、の最小オーケストレーション
 draft  = writer_agent("記事を書いて", context_file="request.md")
 review = reviewer_agent("この下書きを点検して", context_file=draft)
 
@@ -301,7 +338,7 @@ while review.rejected and attempts &lt; MAX_ATTEMPTS:   # 無限ループを防�
 
 publish(draft)   # レビューを通過したら次の工程へ</code></pre>
 
-      <h2>まとめ</h2>
+      <h2 id="まとめ">まとめ</h2>
       <p>
         エージェントオーケストレーションとは、<strong>専門の異なる複数のエージェントを指揮役が
         まとめ、1つのタスクを完遂させる仕組み</strong>です。単一エージェントの限界
@@ -314,7 +351,7 @@ publish(draft)   # レビューを通過したら次の工程へ</code></pre>
         この記事自身がその分業で作られていることが、いちばん身近な実例です。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic: Building effective agents（効果的なエージェント設計とワークフロー／オーケストレーター・ワーカー等のパターン解説）</a></li>
         <li><a href="https://www.anthropic.com/engineering/multi-agent-research-system">Anthropic: How we built our multi-agent research system（マルチエージェント構成の実例）</a></li>
@@ -324,6 +361,26 @@ publish(draft)   # レビューを通過したら次の工程へ</code></pre>
         <li><a href="https://docs.crewai.com/">CrewAI（役割ベースのマルチエージェント・フレームワーク公式ドキュメント）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>シリーズ「AIエージェントの基礎」</h2>
+      <ol>
+        <li><strong aria-current="page">エージェントオーケストレーション入門 — 複数の AI に役割分担させて1つの仕事を仕上げる</strong></li>
+        <li><a href="../2026-08-20-anthropic-agent-best-practices/index.html">Anthropic公式記事に見るAIエージェント構築のベストプラクティス</a></li>
+        <li><a href="../2026-08-23-agent-skills-eli5/index.html">必要な時だけ専門知識を読み込む、AIエージェントのAgent Skills入門</a></li>
+      </ol>
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-09-04-github-copilot-fleet-mode/index.html">GitHub Copilotの/fleetモードで複数エージェントを同時に走らせる仕組み</a></li>
+        <li><a href="../2026-08-26-coding-agents-parallel-comparison/index.html">並列で動くエージェントは互いに話すか、Claude Code・Copilot・Codexの設計を比べる</a></li>
+        <li><a href="../2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-07-02-nextjs-basics/index.html">Next.js 入門 — React を「実際に公開できる Web サイト」にするフレームワーク</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-07-07-cloudflare-monetization-gateway/index.html">Cloudflare「Monetization Gateway」徹底解説 — Webページ・APIを&quot;アクセス課金&quot;できる基盤と競合比較</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -331,5 +388,9 @@ publish(draft)   # レビューを通過したら次の工程へ</code></pre>
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

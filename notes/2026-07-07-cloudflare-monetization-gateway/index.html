@@ -7,7 +7,12 @@
   <meta name="description" content="CloudflareのアクセスごとにWebページ・APIを課金できる「Monetization Gateway」の仕組み（x402プロトコル）と、AWS・Akamai/TollBit・Stripe等との競合比較を整理する技術ノート。">
   <meta name="article:category" content="infra">
   <meta name="article:summary" content="Cloudflareのアクセス課金基盤「Monetization Gateway」の仕組み（x402プロトコル）と、AWS・Akamai/TollBit・RSL・Stripe等の類似サービスとの違いを整理した比較ノート。">
-  <meta name="article:tags" content="Cloudflare,x402,決済,AIエージェント,Webモネタイズ">
+  <meta name="article:tags" content="Cloudflare,AIエージェント,決済,MCP">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="AIクローラーやエージェントへの課金方式を調べるとき">
+  <meta name="article:point" content="HTTP 402を使うx402プロトコルで、アクセス1回ごとに課金する">
+  <meta name="article:point" content="支払いの検証はCloudflareのエッジで行いオリジンを守る">
+  <meta name="article:point" content="AWS WAFは同じx402の直接競合で、StripeのACPは別の問題領域">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -60,14 +65,42 @@
 
     <article>
       <h1>Cloudflare「Monetization Gateway」徹底解説 — Webページ・APIを"アクセス課金"できる基盤と競合比較</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-07-07" data-stale-days="365">
         <a class="badge-link" href="../../index.html?cat=infra"><span class="badge badge--infra">インフラ</span></a>
         <time datetime="2026-07-07">2026-07-07</time>
+        <span>情報の時点 2026-07-07</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Cloudflare">#Cloudflare</a></li><li><a href="../../index.html?tag=AI%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88">#AIエージェント</a></li><li><a href="../../index.html?tag=%E6%B1%BA%E6%B8%88">#決済</a></li><li><a href="../../index.html?tag=MCP">#MCP</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>HTTP 402を使うx402プロトコルで、アクセス1回ごとに課金する</li>
+          <li>支払いの検証はCloudflareのエッジで行いオリジンを守る</li>
+          <li>AWS WAFは同じx402の直接競合で、StripeのACPは別の問題領域</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>AIクローラーやエージェントへの課金方式を調べるとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#なぜ今-アクセス課金-が必要になったのか">なぜ今「アクセス課金」が必要になったのか</a></li>
+          <li class="toc__h2"><a href="#用語補足">用語補足</a></li>
+          <li class="toc__h2"><a href="#monetization-gateway-の仕組み">Monetization Gateway の仕組み</a></li>
+          <li class="toc__h2"><a href="#何に-どう課金できるか">何に・どう課金できるか</a></li>
+          <li class="toc__h2"><a href="#競合-類似サービスとの比較">競合・類似サービスとの比較</a></li>
+          <li class="toc__h2"><a href="#導入時に気をつけたいポイント">導入時に気をつけたいポイント</a></li>
+          <li class="toc__h2"><a href="#まとめ">まとめ</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         2026年7月1日、Cloudflare は<strong>「Monetization Gateway（マネタイゼーション・ゲートウェイ）」</strong>
@@ -82,7 +115,7 @@
         を比較します。
       </p>
 
-      <h2>なぜ今「アクセス課金」が必要になったのか</h2>
+      <h2 id="なぜ今-アクセス課金-が必要になったのか">なぜ今「アクセス課金」が必要になったのか</h2>
       <p>
         背景にあるのは、<strong>AI クローラー・AI エージェントがコンテンツを大量に取得する一方で、
         従来の検索クローラーのような見返り（サイトへの送客・広告収益）がほとんど発生しない</strong>
@@ -102,7 +135,7 @@
         広げたものと位置づけられます。
       </p>
 
-      <h2>用語補足</h2>
+      <h2 id="用語補足">用語補足</h2>
       <ul>
         <li><strong>HTTP 402（Payment Required）</strong>：HTTP/1.0 の仕様（1991年）で
           予約されたまま、長年どのサービスも実装してこなかったステータスコード。「支払いが
@@ -122,7 +155,7 @@
           Web リソースへアクセスする主体」を指す。</li>
       </ul>
 
-      <h2>Monetization Gateway の仕組み</h2>
+      <h2 id="monetization-gateway-の仕組み">Monetization Gateway の仕組み</h2>
       <p>
         Monetization Gateway は、料金ポリシーとアクセス制御を一元管理する
         <strong>コントロールプレーン</strong>を提供しつつ、実際の支払い検証・強制は
@@ -194,7 +227,7 @@
         いったん資金をプールするわけではありません。
       </p>
 
-      <h2>何に・どう課金できるか</h2>
+      <h2 id="何に-どう課金できるか">何に・どう課金できるか</h2>
       <p>
         Monetization Gateway が対象にするリソースと、代表的な設定例は次の通りです。
       </p>
@@ -211,7 +244,7 @@
           未認証のアクセスにだけ課金する、といった条件分岐も可能。</li>
       </ul>
 
-      <h2>競合・類似サービスとの比較</h2>
+      <h2 id="競合-類似サービスとの比較">競合・類似サービスとの比較</h2>
       <p>
         「AI エージェントに Web リソースの利用料を払わせる」という課題には、
         Cloudflare 以外にも複数のプレイヤーが取り組んでいます。層（レイヤー）や
@@ -313,7 +346,7 @@
           語られますが、混同しないよう注意してください。</li>
       </ul>
 
-      <h2>導入時に気をつけたいポイント</h2>
+      <h2 id="導入時に気をつけたいポイント">導入時に気をつけたいポイント</h2>
       <ul>
         <li><strong>提供状況（症状）</strong>：Monetization Gateway は発表時点でウェイトリスト
           登録制であり、まだ一般提供（GA）ではありません。<strong>対策</strong>：本番導入の
@@ -334,7 +367,7 @@
           小規模に試してから本格展開する。</li>
       </ul>
 
-      <h2>まとめ</h2>
+      <h2 id="まとめ">まとめ</h2>
       <p>
         Cloudflare の Monetization Gateway は、<strong>Pay Per Crawl で培ったページ単位の
         クローラー課金を、API・データセット・MCP ツールまで拡張し、x402 というオープンな
@@ -351,7 +384,7 @@
         今後は「プロトコルの共通化」と「実装レイヤーでの差別化」が進んでいくと見られます。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://blog.cloudflare.com/monetization-gateway/">Cloudflare Blog: Announcing the Monetization Gateway（公式発表）</a></li>
         <li><a href="https://blog.cloudflare.com/introducing-pay-per-crawl/">Cloudflare Blog: Introducing pay per crawl（前身機能の発表）</a></li>
@@ -363,6 +396,20 @@
         <li><a href="https://stripe.com/blog/agentic-commerce-suite">Stripe Blog: Introducing the Agentic Commerce Suite</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-08-14-cloudflare-web-analytics/index.html">Cookieを使わないアクセス解析、Cloudflare Web Analyticsを静的サイトに入れる</a></li>
+        <li><a href="../2026-11-23-ai-agent-tech-stack-2026/index.html">AIエージェントの技術スタックを本番案件の目線で整理する</a></li>
+        <li><a href="../2026-08-20-anthropic-agent-best-practices/index.html">Anthropic公式記事に見るAIエージェント構築のベストプラクティス</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-07-03-agent-orchestration/index.html">エージェントオーケストレーション入門 — 複数の AI に役割分担させて1つの仕事を仕上げる</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-07-07-mlops-basics/index.html">MLOps 入門 — 機械学習を「作って終わり」にしない考え方と主要ツール</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -370,5 +417,8 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

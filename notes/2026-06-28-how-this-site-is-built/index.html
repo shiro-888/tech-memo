@@ -7,7 +7,12 @@
   <meta name="description" content="技術ノートサイトをガードレール（誤公開防止の仕組み）から先に作った記録。pre-commit・gitleaks・CI・ブランチ保護を初心者向けに周辺知識つきで解説する。">
   <meta name="article:category" content="security">
   <meta name="article:summary" content="技術ノートサイトをガードレール（誤公開防止の仕組み）から先に作った記録。pre-commit・gitleaks・CI・ブランチ保護を初心者向けに周辺知識つきで解説する。">
-  <meta name="article:tags" content="pre-commit,gitleaks,GitHub Actions,ブランチ保護">
+  <meta name="article:tags" content="Git,CI,gitleaks,GitHub Actions">
+  <meta name="article:verification" content="partial">
+  <meta name="article:usecase" content="公開リポジトリに機密情報を出さない仕組みを組むとき">
+  <meta name="article:point" content="記事を書く前にガードレールを先に作る">
+  <meta name="article:point" content=".gitignore、pre-commit+gitleaks、Push protection、CI、ブランチ保護の5層で守る">
+  <meta name="article:point" content="他人のGitHub ActionはSHAで固定し、Dependabotで更新する">
   <!-- CSSはルートから2階層下を参照（notes/<slug>/index.html） -->
   <link rel="stylesheet" href="../../styles/site.css">
 </head>
@@ -24,14 +29,46 @@
 
     <article>
       <h1>このサイトの作り方 — ガードレールを土台にした技術ノートサイト</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-06-28" data-stale-days="180">
         <a class="badge-link" href="../../index.html?cat=security"><span class="badge badge--security">セキュリティ</span></a>
         <time datetime="2026-06-28">2026-06-28</time>
+        <span>情報の時点 2026-06-28</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Git">#Git</a></li><li><a href="../../index.html?tag=CI">#CI</a></li><li><a href="../../index.html?tag=gitleaks">#gitleaks</a></li><li><a href="../../index.html?tag=GitHub%20Actions">#GitHub Actions</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>記事を書く前にガードレールを先に作る</li>
+          <li>.gitignore、pre-commit+gitleaks、Push protection、CI、ブランチ保護の5層で守る</li>
+          <li>他人のGitHub ActionはSHAで固定し、Dependabotで更新する</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>公開リポジトリに機密情報を出さない仕組みを組むとき</dd><dt>検証</dt><dd>一部を手元で確認</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#そもそも何を作ったのか">そもそも何を作ったのか</a></li>
+          <li class="toc__h2"><a href="#設計の核心-ガードレールを先に作る">設計の核心：「ガードレールを先に作る」</a></li>
+          <li class="toc__h2"><a href="#多層防御-5つの層で守る">多層防御：5つの層で守る</a></li>
+          <li class="toc__h3"><a href="#層1-gitignore-そもそも追跡しない">層1：.gitignore — そもそも追跡しない</a></li>
+          <li class="toc__h3"><a href="#層2-pre-commit-gitleaks-コミット前の自動チェック">層2：pre-commit + gitleaks — コミット前の自動チェック</a></li>
+          <li class="toc__h3"><a href="#層3-github-の-secret-scanning-push-protection-サーバ側の網">層3：GitHub の Secret scanning / Push protection — サーバ側の網</a></li>
+          <li class="toc__h3"><a href="#層4-ci-pr-のたびに自動検査する">層4：CI — PR のたびに自動検査する</a></li>
+          <li class="toc__h3"><a href="#層5-ブランチ保護-main-を直接触らせない">層5：ブランチ保護 — main を直接触らせない</a></li>
+          <li class="toc__h2"><a href="#もう一歩の堅牢化-アクションの-sha-固定と-dependabot">もう一歩の堅牢化：アクションの SHA 固定と Dependabot</a></li>
+          <li class="toc__h2"><a href="#日々の執筆-公開のワークフロー">日々の執筆〜公開のワークフロー</a></li>
+          <li class="toc__h2"><a href="#まとめ">まとめ</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         このサイト（tech-memo）は、技術的に学んだことを書き留めて公開するための
@@ -44,7 +81,7 @@
         途中で必要な周辺知識を補足しながら進めます。
       </p>
 
-      <h2>そもそも何を作ったのか</h2>
+      <h2 id="そもそも何を作ったのか">そもそも何を作ったのか</h2>
       <p>
         作ったのは<strong>静的サイト</strong>です。静的サイトとは、サーバ側で
         プログラムを動かさず、あらかじめ用意した HTML / CSS ファイルを
@@ -62,7 +99,7 @@
 ├── AGENTS.md               # 作業ルール（人にもAIにも適用）
 └── PUBLISHING_CHECKLIST.md # 公開前チェックリスト</code></pre>
 
-      <h2>設計の核心：「ガードレールを先に作る」</h2>
+      <h2 id="設計の核心-ガードレールを先に作る">設計の核心：「ガードレールを先に作る」</h2>
       <p>
         このプロジェクトで最初に決めたのは、<strong>記事を書き始める前に、
         まずガードレール（安全装置）を作る</strong>という順番でした。
@@ -81,7 +118,7 @@
         これがガードレール先行の理由です。
       </p>
 
-      <h2>多層防御：5つの層で守る</h2>
+      <h2 id="多層防御-5つの層で守る">多層防御：5つの層で守る</h2>
       <p>
         一つの仕組みに頼ると、それが破られたら終わりです。そこで、性質の違う
         防御を<strong>重ねて</strong>配置しました（多層防御）。
@@ -144,7 +181,7 @@
         <figcaption>図1: 5つの層が直列に並び、どこかで止まれば誤公開を防げる。アクセント色が GitHub 上の層。</figcaption>
       </figure>
 
-      <h3>層1：.gitignore — そもそも追跡しない</h3>
+      <h3 id="層1-gitignore-そもそも追跡しない">層1：.gitignore — そもそも追跡しない</h3>
       <p>
         <code>.gitignore</code> は「Git に追跡させないファイル」を指定する
         設定ファイルです。<code>.env</code>（環境変数ファイル）や
@@ -152,7 +189,7 @@
         そもそも <code>git add</code> の対象から外れ、事故の母数を減らせます。
       </p>
 
-      <h3>層2：pre-commit + gitleaks — コミット前の自動チェック</h3>
+      <h3 id="層2-pre-commit-gitleaks-コミット前の自動チェック">層2：pre-commit + gitleaks — コミット前の自動チェック</h3>
       <p>
         次は手元（ローカル）での防御です。Git には「フック（hook）」という、
         特定のタイミングで自動的にスクリプトを走らせる仕組みがあります。
@@ -165,7 +202,7 @@
         コミット前検査を自動化できます。そこに、シークレット検出ツール
         <strong>gitleaks</strong> を組み込みました。
       </p>
-      <pre><code># .pre-commit-config.yaml（抜粋）
+      <pre><code class="language-yaml"># .pre-commit-config.yaml（抜粋）
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
@@ -184,7 +221,7 @@ repos:
         コミットが中断されます。これが<strong>一次防御</strong>です。
       </p>
 
-      <h3>層3：GitHub の Secret scanning / Push protection — サーバ側の網</h3>
+      <h3 id="層3-github-の-secret-scanning-push-protection-サーバ側の網">層3：GitHub の Secret scanning / Push protection — サーバ側の網</h3>
       <p>
         ローカルの防御は、各自が <code>pre-commit install</code> を
         忘れると効きません。そこで GitHub 側にも網を張ります。
@@ -195,7 +232,7 @@ repos:
         有効化します。
       </p>
 
-      <h3>層4：CI — PR のたびに自動検査する</h3>
+      <h3 id="層4-ci-pr-のたびに自動検査する">層4：CI — PR のたびに自動検査する</h3>
       <p>
         <strong>CI（継続的インテグレーション）</strong>とは、コードの変更を
         取り込むたびに、自動でテストや検査を走らせる仕組みのこと。GitHub では
@@ -212,7 +249,7 @@ repos:
         <li><strong>lychee</strong>：HTML 内のリンク切れ（存在しない URL への
           リンク）を検出するツール。公開物の品質を守ります。</li>
       </ul>
-      <pre><code># .github/workflows/pre-publish-check.yml（抜粋）
+      <pre><code class="language-yaml"># .github/workflows/pre-publish-check.yml（抜粋）
 on:
   pull_request:
     branches: ["main"]
@@ -228,7 +265,7 @@ jobs:
         with:
           args: --no-progress './**/*.html'</code></pre>
 
-      <h3>層5：ブランチ保護 — main を直接触らせない</h3>
+      <h3 id="層5-ブランチ保護-main-を直接触らせない">層5：ブランチ保護 — main を直接触らせない</h3>
       <p>
         最後の層は運用ルールです。まず用語を整理します。
       </p>
@@ -249,7 +286,7 @@ jobs:
         見直す冷却期間」になり、誤公開対策として有効に働きます。
       </blockquote>
 
-      <h2>もう一歩の堅牢化：アクションの SHA 固定と Dependabot</h2>
+      <h2 id="もう一歩の堅牢化-アクションの-sha-固定と-dependabot">もう一歩の堅牢化：アクションの SHA 固定と Dependabot</h2>
       <p>
         層4で使った <code>actions/checkout</code> などは、他人が作って公開した
         部品（GitHub Action）です。便利な反面、その部品が乗っ取られて悪意ある
@@ -261,7 +298,7 @@ jobs:
         なく、特定の<strong>コミット SHA</strong>（中身が変わらない固定の識別子）
         で参照するようにしました。
       </p>
-      <pre><code>uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1</code></pre>
+      <pre><code class="language-yaml">uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1</code></pre>
       <p>
         ただし固定したままだと、セキュリティ修正にも追従できません。そこで
         <strong>Dependabot</strong>（依存関係の更新を自動で提案してくれる
@@ -269,7 +306,7 @@ jobs:
         更新してもらう運用にしています。「固定」と「鮮度」を両立させる構えです。
       </p>
 
-      <h2>日々の執筆〜公開のワークフロー</h2>
+      <h2 id="日々の執筆-公開のワークフロー">日々の執筆〜公開のワークフロー</h2>
       <p>記事を1本公開するまでの流れはこうです。</p>
       <ol>
         <li>ひな形 <code>notes/template/index.html</code> を元に、下書きを
@@ -287,7 +324,7 @@ jobs:
         移動しても変わりません。地味ですが、こうした小さな一貫性が事故を減らします。
       </p>
 
-      <h2>まとめ</h2>
+      <h2 id="まとめ">まとめ</h2>
       <p>
         この記事では、技術ノートサイトを「ガードレールから先に」作った流れを
         紹介しました。ポイントは、防御を<strong>人の注意力ではなく仕組みに
@@ -296,7 +333,7 @@ jobs:
         集中できます。同じように個人サイトを始めたい方の参考になれば幸いです。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://github.com/pre-commit/pre-commit">pre-commit（コミット前チェックのフレームワーク）</a></li>
         <li><a href="https://github.com/gitleaks/gitleaks">gitleaks（シークレット検出ツール）</a></li>
@@ -304,6 +341,19 @@ jobs:
         <li><a href="https://github.com/actions/checkout">actions/checkout（GitHub Action）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-10-14-anthropic-scion-source-control/index.html">AnthropicがgitをやめてScionを作った理由</a></li>
+        <li><a href="../2026-07-07-mlops-basics/index.html">MLOps 入門 — 機械学習を「作って終わり」にしない考え方と主要ツール</a></li>
+        <li><a href="../2027-01-02-recent-major-cyberattacks/index.html">2026年の大規模サイバー攻撃を「止まる」「盗まれる」「連鎖する」で整理する</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-07-01-yolo-history-and-latest-models/index.html">画像認識における YOLO の歴史と最新モデル — 一段階検出器のすすみ方</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -311,5 +361,9 @@ jobs:
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

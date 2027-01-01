@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""index.html のカードと各記事のメタ情報が食い違っていないか検査する。
+"""公開記事のメタ情報と、生成結果（tools/build.py）が揃っているか検査する。
 
-このサイトはビルドツールを使わないため、記事 <head> の article:* メタと
-トップページ `index.html` のカードに同じ内容が二重に存在する。/publish が
-手作業でコピーしている以上、公開済み記事を後から直すとカード側が取り残される。
-その食い違いを CI で落とすのがこのスクリプトの役目。
+index.html のカードや記事の定型部分は tools/build.py が記事 <head> の
+article:* メタから生成する。このスクリプトは、メタの不足と、生成し忘れを CI で落とす。
 
 使い方:
     python tools/check_consistency.py           # 通常（要約の文字数超過は警告）
-    python tools/check_consistency.py --strict   # 警告もエラー扱いにする
+    python tools/check_consistency.py --strict  # 警告もエラー扱いにする
 
 標準ライブラリのみで動く。依存を増やさないというリポジトリの方針に従う。
 """
@@ -26,17 +24,10 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# カテゴリ値 → バッジ表示名。AGENTS.md / styles/site.css の --cat-* と対応する。
-CATEGORY_LABELS = {
-    "web": "Web開発",
-    "security": "セキュリティ",
-    "tools": "ツール",
-    "design": "設計",
-    "infra": "インフラ",
-    "ai": "AI",
-    "misc": "その他",
-}
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build  # noqa: E402  （カテゴリの定義と生成処理を共有する）
 
+CATEGORY_LABELS = build.CATEGORY_LABELS
 TITLE_SUFFIX = " — tech-memo"
 EXPECTED_CSS_HREF = "../../styles/site.css"
 SUMMARY_MIN, SUMMARY_MAX = 80, 120
@@ -74,115 +65,6 @@ class _Base(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self._buf is not None:
             self._buf.append(data)
-
-
-class IndexParser(_Base):
-    """index.html から .note-list 内のカードを取り出す。
-
-    正規表現ではなく HTMLParser を使うのが重要。index.html にはカード記法を
-    説明する HTML コメントがあり、素朴な文字列検索だとそれを 1 件多く拾う。
-    コメントは handle_comment に流れ handle_starttag には現れないため、
-    パーサ方式なら構造的に誤検出しない。
-    """
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.cards: list[dict] = []
-        self.draft_links: list[tuple[str, int]] = []
-        self._in_list = False
-        self._stack: list[str] = []
-        self._card: dict | None = None
-        self._card_depth = 0
-        self._pending: str | None = None
-
-    def handle_starttag(self, tag: str, attrs) -> None:
-        a = dict(attrs)
-        cls = a.get("class", "") or ""
-        self._stack.append(tag)
-
-        if tag == "ul" and "note-list" in cls:
-            self._in_list = True
-            return
-
-        if a.get("href", "").startswith("notes/_drafts/"):
-            self.draft_links.append((a["href"], self.getpos()[0]))
-
-        if not self._in_list:
-            return
-
-        if tag == "li" and "note-card" in cls:
-            self._card = {
-                "line": self.getpos()[0],
-                "category": a.get("data-category"),
-                "badge_class": None,
-                "badge_text": None,
-                "datetime": None,
-                "date_text": None,
-                "href": None,
-                "title": None,
-                "summary": None,
-                "tags": [],
-            }
-            self._card_depth = len(self._stack)
-            return
-
-        if self._card is None:
-            return
-
-        if tag == "span" and "badge" in cls:
-            m = re.search(r"badge--(\w+)", cls)
-            self._card["badge_class"] = m.group(1) if m else None
-            self._pending = "badge_text"
-            self._start_capture()
-        elif tag == "time":
-            self._card["datetime"] = a.get("datetime")
-            self._pending = "date_text"
-            self._start_capture()
-        elif tag == "a" and "note-card__title" in " ".join(self._stack[-3:-1]) or (
-            tag == "a" and self._card["href"] is None and "note-card__title" in cls
-        ):
-            pass  # 下の h2 経由で処理する
-        elif tag == "p" and "note-card__summary" in cls:
-            self._pending = "summary"
-            self._start_capture()
-        elif tag == "ul" and "note-card__tags" in cls:
-            self._pending = "tags"
-        elif tag == "li" and self._pending == "tags":
-            self._start_capture()
-        elif tag == "a" and self._card["href"] is None:
-            self._card["href"] = a.get("href")
-            self._pending = "title"
-            self._start_capture()
-
-    def handle_endtag(self, tag: str) -> None:
-        if self._card is not None and self._buf is not None:
-            if tag == "span" and self._pending == "badge_text":
-                self._card["badge_text"] = self._end_capture()
-                self._pending = None
-            elif tag == "time" and self._pending == "date_text":
-                self._card["date_text"] = self._end_capture()
-                self._pending = None
-            elif tag == "p" and self._pending == "summary":
-                self._card["summary"] = self._end_capture()
-                self._pending = None
-            elif tag == "a" and self._pending == "title":
-                self._card["title"] = self._end_capture()
-                self._pending = None
-            elif tag == "li" and self._pending == "tags":
-                self._card["tags"].append(self._end_capture())
-
-        if tag == "ul" and self._pending == "tags":
-            self._pending = None
-
-        if tag == "li" and self._card is not None and len(self._stack) == self._card_depth:
-            self.cards.append(self._card)
-            self._card = None
-
-        if tag == "ul" and self._in_list and self._card is None and len(self._stack) == 2:
-            self._in_list = False
-
-        if self._stack and self._stack[-1] == tag:
-            self._stack.pop()
 
 
 class ArticleParser(_Base):
@@ -290,28 +172,15 @@ def _annotate(level: str, file: str, line: int | None, msg: str) -> str:
 
 def check() -> Report:
     rep = Report()
-    index_path = REPO_ROOT / "index.html"
-
-    ip = IndexParser()
-    ip.feed(index_path.read_text(encoding="utf-8"))
-    cards = ip.cards
-
-    for href, line in ip.draft_links:
-        rep.error("index.html", line, f"未公開の下書きへリンクしています: {href}")
+    index = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+    if "notes/_drafts/" in index:
+        rep.error("index.html", None, "未公開の下書きへリンクしています")
 
     notes_dir = REPO_ROOT / "notes"
     note_dirs = sorted(
         d for d in notes_dir.iterdir() if d.is_dir() and NOTE_DIR_RE.match(d.name)
     )
-
-    if len(cards) != len(note_dirs):
-        rep.error(
-            "index.html",
-            None,
-            f"カード数 {len(cards)} と公開記事数 {len(note_dirs)} が一致しません",
-        )
-
-    by_href = {c["href"]: c for c in cards}
+    series_orders: Counter[tuple[str, int]] = Counter()
 
     for d in note_dirs:
         rel = f"notes/{d.name}/index.html"
@@ -322,12 +191,12 @@ def check() -> Report:
 
         ap = ArticleParser()
         ap.feed(article_file.read_text(encoding="utf-8"))
+        note = build.Note(article_file)
 
         date = d.name[:10]
         cat = ap.meta.get("article:category")
         summary = ap.meta.get("article:summary")
 
-        # --- 記事単体の検査 ---
         if ap.lang != "ja":
             rep.error(rel, None, f'<html lang="ja"> が必要です（現在: {ap.lang}）')
         for key in ("description", "article:category", "article:summary"):
@@ -335,71 +204,33 @@ def check() -> Report:
                 rep.error(rel, None, f"必須メタ {key} がありません")
         if cat and cat not in CATEGORY_LABELS:
             rep.error(rel, None, f"未知のカテゴリ: {cat}")
+        if len(note.points) != 3:
+            rep.error(rel, None, f"article:point は3つ必要です（現在: {len(note.points)}）")
+        if note.get("verification") not in build.VERIFICATION_LABELS:
+            rep.error(rel, None, "article:verification は tested / partial / research のいずれかです")
+        if note.series:
+            series_orders[(note.series, note.series_order)] += 1
         if EXPECTED_CSS_HREF not in ap.css_hrefs:
             rep.error(rel, None, f"CSS は {EXPECTED_CSS_HREF} を参照してください（現在: {ap.css_hrefs}）")
         if ap.h1 and ap.title and ap.title != ap.h1 + TITLE_SUFFIX:
             rep.error(rel, None, f"<title> は「<h1> + {TITLE_SUFFIX!r}」にしてください（現在: {ap.title!r}）")
-        if cat and ap.badge_class and ap.badge_class != cat:
-            rep.error(rel, None, f"記事内バッジ badge--{ap.badge_class} がカテゴリ {cat} と不一致")
-        # 記事内バッジは同カテゴリの一覧へのリンク。ここも二重管理なので検査する。
-        want_href = f"../../index.html?cat={cat}"
-        if not ap.badge_href:
-            rep.error(rel, None, f"記事内バッジが .badge-link で包まれていません（期待: {want_href}）")
-        elif cat and ap.badge_href != want_href:
-            rep.error(rel, None, f"バッジのリンク先 {ap.badge_href!r} がカテゴリ {cat} と不一致（期待: {want_href}）")
         if not ap.has_skip_link:
             rep.error(rel, None, "スキップリンク（.skip-link）がありません")
         if not ap.has_notice:
             rep.error(rel, None, "AI生成の注意書き（.site-notice--compact）がありません")
         if ap.datetime != date:
             rep.error(rel, None, f"<time datetime={ap.datetime!r}> がディレクトリ名の日付 {date} と不一致")
-        if ap.date_text and ap.datetime and ap.date_text != ap.datetime:
-            rep.error(rel, None, f"<time> の表示 {ap.date_text!r} と datetime {ap.datetime!r} が不一致")
         if summary and not (SUMMARY_MIN <= len(summary) <= SUMMARY_MAX):
             rep.warn(rel, None, f"article:summary が {len(summary)} 字（推奨 {SUMMARY_MIN}〜{SUMMARY_MAX} 字）")
 
-        # --- カードとの突き合わせ ---
-        card = by_href.get(rel)
-        if card is None:
-            rep.error("index.html", None, f"{rel} のカードが index.html にありません")
-            continue
+    for (series, order), count in series_orders.items():
+        if count > 1:
+            rep.error("index.html", None, f"シリーズ「{series}」の順番 {order} が重複しています")
 
-        line = card["line"]
-        expected_label = CATEGORY_LABELS.get(cat or "", "")
-
-        checks = [
-            ("data-category", card["category"], cat),
-            ("バッジのクラス", card["badge_class"], cat),
-            ("バッジの表示名", card["badge_text"], expected_label),
-            ("タイトル", card["title"], ap.h1),
-            ("要約", card["summary"], summary),
-            ("日付(datetime)", card["datetime"], date),
-            ("日付(表示)", card["date_text"], date),
-        ]
-        for label, got, want in checks:
-            if norm(got) != norm(want):
-                rep.error(
-                    "index.html", line,
-                    f"{rel} の{label}が記事と不一致 / カード: {got!r} / 記事: {want!r}",
-                )
-
-        want_tags = [norm(t) for t in (ap.meta.get("article:tags") or "").split(",") if t.strip()]
-        got_tags = [t.lstrip("#") for t in card["tags"]]
-        if got_tags != want_tags:
-            rep.error(
-                "index.html", line,
-                f"{rel} のタグが article:tags と不一致 / カード: {got_tags} / 記事: {want_tags}",
-            )
-
-    # --- 全体の検査 ---
-    for card in cards:
-        href = card["href"] or ""
-        if href and not (REPO_ROOT / href).exists():
-            rep.error("index.html", card["line"], f"リンク先が存在しません: {href}")
-
-    dates = [c["datetime"] for c in cards if c["datetime"]]
-    if dates != sorted(dates, reverse=True):
-        rep.error("index.html", None, "カードが日付の降順に並んでいません")
+    if not rep.errors:
+        for path in build.stale_files():
+            rel = str(path.relative_to(REPO_ROOT))
+            rep.error(rel, None, "生成結果が古いです。python3 tools/build.py を実行してください")
 
     _print_tag_report(note_dirs)
     return rep
@@ -442,9 +273,9 @@ def main() -> int:
         + ("" if not args.strict else "（--strict: 警告もエラー扱い）")
     )
     if failed:
-        print("index.html のカードと記事のメタ情報が食い違っています。")
+        print("記事のメタ情報か生成結果に問題があります。")
         return 1
-    print("index.html のカードと記事のメタ情報は一致しています。")
+    print("記事のメタ情報と生成結果は揃っています。")
     return 0
 
 

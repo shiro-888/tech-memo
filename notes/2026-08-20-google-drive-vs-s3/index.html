@@ -7,7 +7,12 @@
   <meta name="description" content="スマホの写真の保存先としてGoogle DriveとAmazon S3を検討する人向けに、公式サイトの最新料金をもとに月額コストと使い勝手の違いを比較した技術ノート。">
   <meta name="article:category" content="tools">
   <meta name="article:summary" content="スマホの写真をどこに保存するか、Google DriveとAmazon S3を料金と使い勝手で比較する。公式の最新料金をもとに100GBと2TBで実際にいくらかかるか計算し、バックアップの手軽さの違いも整理する。">
-  <meta name="article:tags" content="Google Drive,Amazon S3,クラウドストレージ,料金比較,バックアップ">
+  <meta name="article:tags" content="クラウドストレージ,AWS,料金">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="写真のバックアップ先を決めるとき">
+  <meta name="article:point" content="個人の写真保存はGoogle Oneが手軽で料金面も有利">
+  <meta name="article:point" content="Amazonプライム会員ならAmazon Photosも候補">
+  <meta name="article:point" content="S3はプログラムからの操作やAWS連携が要る場合向け">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +30,42 @@
 
     <article>
       <h1>スマホの写真の保存先、Google DriveとAmazon S3を比較する</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-08-20" data-stale-days="365">
         <a class="badge-link" href="../../index.html?cat=tools"><span class="badge badge--tools">ツール</span></a>
         <time datetime="2026-08-20">2026-08-20</time>
+        <span>情報の時点 2026-08-20</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=%E3%82%AF%E3%83%A9%E3%82%A6%E3%83%89%E3%82%B9%E3%83%88%E3%83%AC%E3%83%BC%E3%82%B8">#クラウドストレージ</a></li><li><a href="../../index.html?tag=AWS">#AWS</a></li><li><a href="../../index.html?tag=%E6%96%99%E9%87%91">#料金</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>個人の写真保存はGoogle Oneが手軽で料金面も有利</li>
+          <li>Amazonプライム会員ならAmazon Photosも候補</li>
+          <li>S3はプログラムからの操作やAWS連携が要る場合向け</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>写真のバックアップ先を決めるとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#そもそもamazon-s3とは何か">そもそもAmazon S3とは何か</a></li>
+          <li class="toc__h2"><a href="#写真がクラウドに届くまでの道のり">写真がクラウドに届くまでの道のり</a></li>
+          <li class="toc__h2"><a href="#料金を比べる">料金を比べる</a></li>
+          <li class="toc__h2"><a href="#実際にいくらかかるか">実際にいくらかかるか</a></li>
+          <li class="toc__h2"><a href="#それでもs3が向いている場面">それでもS3が向いている場面</a></li>
+          <li class="toc__h2"><a href="#amazonブランドで探すならamazon-photosという手も">Amazonブランドで探すならAmazon Photosという手も</a></li>
+          <li class="toc__h2"><a href="#選び方">選び方</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         スマホの空き容量が減ってきて、写真の保存先を考えたことのある人は多いはずです。定番は
@@ -46,7 +79,7 @@
         使う場合の使い勝手の違いも整理します。
       </p>
 
-      <h2>そもそもAmazon S3とは何か</h2>
+      <h2 id="そもそもamazon-s3とは何か">そもそもAmazon S3とは何か</h2>
       <p>
         Amazon S3（Simple Storage Service）は、AWSが提供するオブジェクトストレージです。
         ファイルを「オブジェクト」として、バケットと呼ぶ入れ物に保存する仕組みで、容量の
@@ -62,7 +95,7 @@
         後述する使い勝手の差につながります。
       </p>
 
-      <h2>写真がクラウドに届くまでの道のり</h2>
+      <h2 id="写真がクラウドに届くまでの道のり">写真がクラウドに届くまでの道のり</h2>
       <p>
         スマホで撮った写真が実際にクラウドへ保存されるまでの手順を比べると、その差は
         歴然としています。
@@ -133,7 +166,7 @@
         発行するかのどちらかで、カジュアルに人に見せるという用途には不向きです。
       </p>
 
-      <h2>料金を比べる</h2>
+      <h2 id="料金を比べる">料金を比べる</h2>
       <p>
         次に料金です。以下は2026年8月時点、両サービスの公式サイトに掲載されている
         金額です（Google Oneは日本円表示、S3は東京リージョンの料金）。
@@ -156,7 +189,7 @@
         料金と、データ転送量が無料枠を超えるかどうかです。
       </p>
 
-      <h2>実際にいくらかかるか</h2>
+      <h2 id="実際にいくらかかるか">実際にいくらかかるか</h2>
       <p>
         1ドル160円で概算すると、実際の月額はこうなります（S3側はストレージ料金のみ）。
       </p>
@@ -199,7 +232,7 @@
         バンドル価格にはかなわない、というのが実際に計算してみて分かったことでした。
       </p>
 
-      <h2>それでもS3が向いている場面</h2>
+      <h2 id="それでもs3が向いている場面">それでもS3が向いている場面</h2>
       <p>
         とはいえS3が常に不利というわけではありません。写真の枚数が数十万枚を超える
         業務用途、他のAWSサービス（Lambdaで画像を自動リサイズする、など）と連携させたい
@@ -211,7 +244,7 @@
         バックアップ向けの選択肢です。
       </p>
 
-      <h2>Amazonブランドで探すならAmazon Photosという手も</h2>
+      <h2 id="amazonブランドで探すならamazon-photosという手も">Amazonブランドで探すならAmazon Photosという手も</h2>
       <p>
         ちなみに、Amazonが提供する消費者向けの写真保存サービスとしては、S3とは別に
         Amazon Photosがあります。公式サイトで確認したところ、Amazonプライム会員
@@ -220,7 +253,7 @@
         欲しい」という場合は、S3を自分で組むよりこちらのほうが現実的な選択肢になります。
       </p>
 
-      <h2>選び方</h2>
+      <h2 id="選び方">選び方</h2>
       <p>
         ここまでの内容を踏まえると、選び方はシンプルです。スマホの写真を手間なく
         自動で保存したいなら、迷わずGoogle One（すでにAmazonプライム会員ならAmazon
@@ -232,7 +265,7 @@
         分が悪そうです</strong>。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://one.google.com/about/plans">Google One の料金プラン（Google公式）</a></li>
         <li><a href="https://aws.amazon.com/s3/pricing/">Amazon S3 の料金（AWS公式）</a></li>
@@ -242,6 +275,20 @@
         <li><a href="https://www.amazon.co.jp/amazonphotos">Amazon Photos（Amazon公式）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-12-30-claude-code-loops/index.html">Claude Codeのループを /goal とStopフックで作って比べた</a></li>
+        <li><a href="../2026-08-15-tqdm-deep-learning/index.html">tqdmで深層学習の学習ループを可視化する</a></li>
+        <li><a href="../2026-08-14-cloudflare-web-analytics/index.html">Cookieを使わないアクセス解析、Cloudflare Web Analyticsを静的サイトに入れる</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-08-20-anthropic-agent-best-practices/index.html">Anthropic公式記事に見るAIエージェント構築のベストプラクティス</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-08-23-agent-skills-eli5/index.html">必要な時だけ専門知識を読み込む、AIエージェントのAgent Skills入門</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -249,5 +296,8 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

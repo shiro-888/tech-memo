@@ -5,9 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>M365 Copilotの「ハーネス設定」機能を調べる、SkillsのSKILL.mdがClaudeとほぼ同じだった — tech-memo</title>
   <meta name="description" content="M365 CopilotのCustom Instructions・Memory・Skills・Agent Builderなど挙動を設定する機能を調べた。SkillsのSKILL.md形式がClaudeのAgent Skillsとほぼ同じだった。">
-  <meta name="article:category" content="ai">
+  <meta name="article:category" content="agent">
   <meta name="article:summary" content="M365 CopilotのSkills・Instructions・Agent Builderなど設定機能を調べた。SkillsのSKILL.mdがClaudeのAgent Skillsとほぼ同じ形式だった。">
-  <meta name="article:tags" content="Microsoft 365 Copilot,Agent Skills,Copilot Cowork,Agent Builder">
+  <meta name="article:tags" content="Microsoft 365 Copilot,Agent Skills">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="M365 Copilotでどこまで挙動を設定できるか確認するとき">
+  <meta name="article:point" content="指示と記憶は個人、Agent BuilderとCopilot Studioは組織向け">
+  <meta name="article:point" content="SkillsのSKILL.mdはClaudeのAgent Skillsとほぼ同じ形式">
+  <meta name="article:point" content="使える機能は組織とライセンスで異なる">
 
   <link rel="stylesheet" href="../../styles/site.css">
 </head>
@@ -24,14 +29,41 @@
 
     <article>
       <h1>M365 Copilotの「ハーネス設定」機能を調べる、SkillsのSKILL.mdがClaudeとほぼ同じだった</h1>
-      <p class="note-meta">
-        <a class="badge-link" href="../../index.html?cat=ai"><span class="badge badge--ai">AI</span></a>
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-09-29" data-stale-days="180">
+        <a class="badge-link" href="../../index.html?cat=agent"><span class="badge badge--agent">AIエージェント・開発支援</span></a>
         <time datetime="2026-09-29">2026-09-29</time>
+        <span>情報の時点 2026-09-29</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Microsoft%20365%20Copilot">#Microsoft 365 Copilot</a></li><li><a href="../../index.html?tag=Agent%20Skills">#Agent Skills</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>指示と記憶は個人、Agent BuilderとCopilot Studioは組織向け</li>
+          <li>SkillsのSKILL.mdはClaudeのAgent Skillsとほぼ同じ形式</li>
+          <li>使える機能は組織とライセンスで異なる</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>M365 Copilotでどこまで挙動を設定できるか確認するとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#一番手前にあるのはcustom-instructions">一番手前にあるのはCustom Instructions</a></li>
+          <li class="toc__h2"><a href="#copilot-memory-会話を跨いで覚えている">Copilot Memory、会話を跨いで覚えている</a></li>
+          <li class="toc__h2"><a href="#skills-skill-mdの中身がclaudeとほぼ同じだった">Skills、SKILL.mdの中身がClaudeとほぼ同じだった</a></li>
+          <li class="toc__h2"><a href="#もっと本格的に作るなら-agent-builder">もっと本格的に作るなら、Agent Builder</a></li>
+          <li class="toc__h2"><a href="#copilot-cowork-裏で動いているのは実はanthropicのモデルだった">Copilot Cowork、裏で動いているのは実はAnthropicのモデルだった</a></li>
+          <li class="toc__h2"><a href="#設定できる範囲を並べてみると">設定できる範囲を並べてみると</a></li>
+          <li class="toc__h2"><a href="#参考">参考</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         最近このブログで「エージェントのハーネス」という言葉をよく使っている。ハーネスというのは、AIモデルそのものではなく、
@@ -44,7 +76,7 @@
         調べてみた。結論から言うと、思っていた以上に充実していて、しかも一部はClaudeの仕組みとほぼ同じ形をしていた。
       </p>
 
-      <h2>一番手前にあるのはCustom Instructions</h2>
+      <h2 id="一番手前にあるのはcustom-instructions">一番手前にあるのはCustom Instructions</h2>
       <p>
         最初に触れるのはCustom Instructions（カスタム指示）だ。設定メニューのPersonalizationから、Copilotに
         「専門的なトーンで答えて」「箇条書きは使わない」といった応答スタイルのルールを教えておける。一度設定すれば、
@@ -56,7 +88,7 @@
         指示という、範囲の異なる2段構えになっているのが分かりやすい。
       </p>
 
-      <h2>Copilot Memory、会話を跨いで覚えている</h2>
+      <h2 id="copilot-memory-会話を跨いで覚えている">Copilot Memory、会話を跨いで覚えている</h2>
       <p>
         CopilotにはMemory（記憶）という機能もある。ユーザーの好みや働き方、繰り返し出てくる話題といった事実を自動で
         覚えておき、以後の応答をパーソナライズする仕組みだ。Enterprise Copilotライセンスのユーザーにはデフォルトで
@@ -68,7 +100,7 @@
         両方合わせて、個人向けのパーソナライズ層と捉えるとイメージしやすい。
       </p>
 
-      <h2>Skills、SKILL.mdの中身がClaudeとほぼ同じだった</h2>
+      <h2 id="skills-skill-mdの中身がclaudeとほぼ同じだった">Skills、SKILL.mdの中身がClaudeとほぼ同じだった</h2>
       <p>
         ここからが本題のSkillsだ。Excel、PowerPoint、SharePoint、そしてCopilot Coworkといったアプリに順次展開
         されている機能で、決まった作業手順を「スキル」として登録しておき、必要なときにCopilotに呼び出させられる。
@@ -124,7 +156,7 @@
         確認したほうがいい。
       </p>
 
-      <h2>もっと本格的に作るなら、Agent Builder</h2>
+      <h2 id="もっと本格的に作るなら-agent-builder">もっと本格的に作るなら、Agent Builder</h2>
       <p>
         Skillsが「既存のCopilotに手順を教える」機能だとすると、Agent Builderは「業務特化の新しいCopilotをまるごと
         作る」機能だ。Instructions（指示）、Knowledge（知識源）、Actions（外部アクションやワークフロー）という
@@ -177,7 +209,7 @@
         感じた。
       </p>
 
-      <h2>Copilot Cowork、裏で動いているのは実はAnthropicのモデルだった</h2>
+      <h2 id="copilot-cowork-裏で動いているのは実はanthropicのモデルだった">Copilot Cowork、裏で動いているのは実はAnthropicのモデルだった</h2>
       <p>
         最後に見つけて一番意外だったのがCopilot Coworkだ。単発の質問に答えるチャットではなく、複数のM365アプリを
         またいだ多段階の作業をまとめて任せ、クラウド上で自律的に実行させる自動化レイヤーに当たる。WordやExcel、
@@ -190,7 +222,7 @@
         プラットフォームの主導権とモデルの選択は別物なのだと、あらためて実感させられる話だった。
       </p>
 
-      <h2>設定できる範囲を並べてみると</h2>
+      <h2 id="設定できる範囲を並べてみると">設定できる範囲を並べてみると</h2>
       <p>
         ここまで見た機能を、設定できる範囲の広さで並べてみると整理しやすい。
       </p>
@@ -252,7 +284,7 @@
         提供状況を確認してほしい。
       </p>
 
-      <h2>参考</h2>
+      <h2 id="参考">参考</h2>
       <ul>
         <li><a href="https://support.microsoft.com/en-us/excel/copilot/copilot-in-excel-skills">Microsoft Support「Use skills with Copilot in Excel to complete repeatable tasks」</a></li>
         <li><a href="https://support.microsoft.com/en-us/powerpoint/copilot/copilot-in-powerpoint-skills">Microsoft Support「Use custom skills with Copilot in PowerPoint」</a></li>
@@ -262,6 +294,20 @@
         <li><a href="https://techcommunity.microsoft.com/blog/microsoft365insiderblog/unlock-the-power-of-personalization-copilot-memory-in-microsoft-365/4458242">Microsoft Community Hub「Unlock the power of personalization: Copilot Memory in Microsoft 365」</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-08-31-claude-skills-grilling-domain-modeling/index.html">実装前にとことん問い詰める、grilling・domain-modeling・grill-with-docsという3つのSkills</a></li>
+        <li><a href="../2026-08-23-agent-skills-eli5/index.html">必要な時だけ専門知識を読み込む、AIエージェントのAgent Skills入門</a></li>
+        <li><a href="../2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-09-27-transformer-basics/index.html">生成AIの土台になった論文、Transformerの仕組みをやさしく解説する</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-10-04-it-architect-roles/index.html">ITエンジニアの「アーキテクト」という肩書き、整理してみる</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -269,5 +315,8 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

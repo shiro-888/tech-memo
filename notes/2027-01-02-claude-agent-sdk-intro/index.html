@@ -5,9 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Claude Agent SDK入門、認証と課金を押さえてループを作る — tech-memo</title>
   <meta name="description" content="Claude Codeの仕組みを自分のプログラムから呼び出せるClaude Agent SDKの入門です。動く場所、認証と課金の条件、テストが通るまで直させるループを順に説明します。">
-  <meta name="article:category" content="ai">
+  <meta name="article:category" content="agent">
   <meta name="article:summary" content="Claude Codeの仕組みを自分のプログラムから呼び出せるClaude Agent SDKの入門です。動く場所、認証と課金の条件、テストが通るまで直させるループを順に説明します。">
-  <meta name="article:tags" content="Claude Agent SDK,Python,認証,課金">
+  <meta name="article:tags" content="Claude Code,Claude Agent SDK,Python,AIエージェント">
+  <meta name="article:verification" content="partial">
+  <meta name="article:usecase" content="エージェントのループを自分のコードから作るとき">
+  <meta name="article:point" content="SDKはclaudeの子プロセスを起動し、ループはそこで回る">
+  <meta name="article:point" content="APIキーがあるとプランより優先され従量課金になる">
+  <meta name="article:point" content="判定はコードで行い、回数の上限と権限を指定する">
+  <meta name="article:series" content="Claude Codeを自動で回す">
+  <meta name="article:series-order" content="2">
+  <meta name="article:asof" content="2027-01-01">
   <link rel="stylesheet" href="../../styles/site.css">
 </head>
 <body>
@@ -23,20 +31,55 @@
 
     <article>
       <h1>Claude Agent SDK入門、認証と課金を押さえてループを作る</h1>
-      <p class="note-meta">
-        <a class="badge-link" href="../../index.html?cat=ai"><span class="badge badge--ai">AI</span></a>
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2027-01-01" data-stale-days="180">
+        <a class="badge-link" href="../../index.html?cat=agent"><span class="badge badge--agent">AIエージェント・開発支援</span></a>
         <time datetime="2027-01-02">2027-01-02</time>
+        <span>情報の時点 2027-01-01</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Claude%20Code">#Claude Code</a></li><li><a href="../../index.html?tag=Claude%20Agent%20SDK">#Claude Agent SDK</a></li><li><a href="../../index.html?tag=Python">#Python</a></li><li><a href="../../index.html?tag=AI%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88">#AIエージェント</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>SDKはclaudeの子プロセスを起動し、ループはそこで回る</li>
+          <li>APIキーがあるとプランより優先され従量課金になる</li>
+          <li>判定はコードで行い、回数の上限と権限を指定する</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>エージェントのループを自分のコードから作るとき</dd><dt>検証</dt><dd>一部を手元で確認</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#似た道具との違い">似た道具との違い</a></li>
+          <li class="toc__h2"><a href="#どこで動くのか">どこで動くのか</a></li>
+          <li class="toc__h2"><a href="#始める準備">始める準備</a></li>
+          <li class="toc__h2"><a href="#認証の方法">認証の方法</a></li>
+          <li class="toc__h2"><a href="#お金がかかる条件">お金がかかる条件</a></li>
+          <li class="toc__h2"><a href="#enterpriseプランで使う場合">Enterpriseプランで使う場合</a></li>
+          <li class="toc__h2"><a href="#テストが通るまで直させるループを読む">テストが通るまで直させるループを読む</a></li>
+          <li class="toc__h3"><a href="#止め方">止め方</a></li>
+          <li class="toc__h3"><a href="#テストの書き換えを見張る">テストの書き換えを見張る</a></li>
+          <li class="toc__h3"><a href="#道具と権限を絞る">道具と権限を絞る</a></li>
+          <li class="toc__h3"><a href="#応答を受け取る">応答を受け取る</a></li>
+          <li class="toc__h3"><a href="#知らないうちに課金されないようにする">知らないうちに課金されないようにする</a></li>
+          <li class="toc__h3"><a href="#claudeを呼ばずに試す">Claudeを呼ばずに試す</a></li>
+          <li class="toc__h2"><a href="#このコードの限界">このコードの限界</a></li>
+          <li class="toc__h2"><a href="#参考">参考</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>Claude Agent SDKは、Claude Codeのエージェント機能をPythonやTypeScriptのプログラムから呼び出すライブラリです。ファイルを読んで編集し、コマンドを実行しながら作業を進める仕組みを、自分のコードに組み込めます。</p>
 
       <p>この記事では、何がどこで動くのか、どう認証して何にお金がかかるのかを先に説明します。後半では、テストが通るまでClaudeに直させる小さなループを読みます。料金とプランの扱いは変わることがあります。ここに書いた内容は2027年1月1日に公式の情報で確認したものです。</p>
 
-      <h2>似た道具との違い</h2>
+      <h2 id="似た道具との違い">似た道具との違い</h2>
 
       <div class="table-wrap">
         <table>
@@ -50,7 +93,7 @@
         </table>
       </div>
 
-      <h2>どこで動くのか</h2>
+      <h2 id="どこで動くのか">どこで動くのか</h2>
 
       <figure class="diagram">
         <svg viewBox="0 0 600 160" style="--diagram-min-width: 460px" role="img" aria-labelledby="where-title" xmlns="http://www.w3.org/2000/svg">
@@ -80,11 +123,11 @@
 
       <p>会話の記録は、標準では手元の <code>~/.claude/projects/</code> に残ります。コンテナで本番運用するなら、この記録と作業フォルダをどこに保存するかを設計に入れる必要があります。</p>
 
-      <h2>始める準備</h2>
+      <h2 id="始める準備">始める準備</h2>
 
       <p>Python版はPython 3.10以上、TypeScript版はNode.js 18.14以上が必要です。</p>
 
-      <pre><code># Python(どちらか一方)
+      <pre><code class="language-bash"># Python(どちらか一方)
 uv add claude-agent-sdk
 pip install claude-agent-sdk
 
@@ -94,7 +137,7 @@ npm install @anthropic-ai/claude-agent-sdk
 
       <p>どちらもClaude Codeの実行ファイルを同梱しているので、多くの環境では別にインストールする必要はありません。ARM64版Windowsのように同梱されない場合は、Claude Codeを自分でインストールします。一度きりの依頼には <code>query()</code> が使えます。Pythonで同じ会話を続けたいときは <code>ClaudeSDKClient</code> を使います。</p>
 
-      <h2>認証の方法</h2>
+      <h2 id="認証の方法">認証の方法</h2>
 
       <div class="table-wrap">
         <table>
@@ -115,7 +158,7 @@ npm install @anthropic-ai/claude-agent-sdk
 
       <p>自分だけで使うツールは、プランのログインでも動きます。ただし公式ドキュメントは、SDKで製品やサービスを作る開発者にはAPIキーかクラウドの認証を使うよう案内しています。事前の承認がないかぎり、自分の製品の利用者にclaude.aiのログインや利用枠を使わせることは認められていません。</p>
 
-      <h2>お金がかかる条件</h2>
+      <h2 id="お金がかかる条件">お金がかかる条件</h2>
 
       <ul>
         <li>APIキーやクラウドの認証を使うと、使ったトークンの量で課金されます</li>
@@ -127,7 +170,7 @@ npm install @anthropic-ai/claude-agent-sdk
 
       <p>Anthropicは以前、プランでのAgent SDKの利用の扱いを変えると予告し、2026年6月にその変更を一時停止しました。今後また変わる可能性があります。</p>
 
-      <h2>Enterpriseプランで使う場合</h2>
+      <h2 id="enterpriseプランで使う場合">Enterpriseプランで使う場合</h2>
 
       <p>ここは公開情報にもとづく一般的な説明です。プランのログインと長期トークンは、Enterpriseでも使えます。</p>
 
@@ -135,7 +178,7 @@ npm install @anthropic-ai/claude-agent-sdk
 
       <p>管理者は、ログイン方法、ログインできる組織、接続先を制限できます。ログイン方法や組織を制限している端末では、<code>ANTHROPIC_API_KEY</code> などで認証するセッションは起動できません。試す前に、SDKの利用と長期トークンの発行が組織のルールに合っているかを管理者に確認してください。</p>
 
-      <h2>テストが通るまで直させるループを読む</h2>
+      <h2 id="テストが通るまで直させるループを読む">テストが通るまで直させるループを読む</h2>
 
       <p><a href="../2026-12-30-claude-code-loops/">以前の記事</a>では、<code>/goal</code> とStopフックでClaude Codeを働かせ続けました。SDKでは、繰り返しそのものを自分のコードが持ちます。</p>
 
@@ -180,9 +223,9 @@ npm install @anthropic-ai/claude-agent-sdk
         <figcaption>図2 呼び出しがエラーになった場合もそこで終了する</figcaption>
       </figure>
 
-      <h3>止め方</h3>
+      <h3 id="止め方">止め方</h3>
 
-      <pre><code>async def loop(check: Check, fix: Fix, max_rounds: int) -&gt; str:
+      <pre><code class="language-python">async def loop(check: Check, fix: Fix, max_rounds: int) -&gt; str:
     """判定して、失敗なら直させる。戻り値: passed / limit / tests_changed / error"""
     rounds = 0
     while True:
@@ -199,9 +242,9 @@ npm install @anthropic-ai/claude-agent-sdk
 
       <p><code>check</code> と <code>fix</code> を引数で受け取るのがこの関数の工夫です。偽物を渡せば、Claudeを呼ばずに止まり方を試せます。また、毎回自分のコードがテストを実行するので、Claudeの「直しました」を成功の根拠にしません。</p>
 
-      <h3>テストの書き換えを見張る</h3>
+      <h3 id="テストの書き換えを見張る">テストの書き換えを見張る</h3>
 
-      <pre><code>def check() -&gt; tuple[str, str]:
+      <pre><code class="language-python">def check() -&gt; tuple[str, str]:
     """('passed' | 'failed' | 'tests_changed', 説明) を返す。"""
     code, changed = run(["git", "status", "--porcelain", "--", "tests"])
     if code != 0 or changed.strip():
@@ -215,9 +258,9 @@ npm install @anthropic-ai/claude-agent-sdk
 
       <p>「テストを通して」と頼まれたAIには、不具合を直す代わりにテストを書き換える抜け道があります。指示文で禁止したうえで、テストの前に <code>git status</code> で <code>tests/</code> の変更がないかを確かめます。出力は末尾の2000文字だけを渡して、使うトークンを抑えています。</p>
 
-      <h3>道具と権限を絞る</h3>
+      <h3 id="道具と権限を絞る">道具と権限を絞る</h3>
 
-      <pre><code>options = ClaudeAgentOptions(
+      <pre><code class="language-python">options = ClaudeAgentOptions(
     cwd=ROOT,
     tools=["Read", "Edit", "Glob", "Grep"],  # 使える道具を絞る。テストはこのコードが実行するので Bash は渡さない
     allowed_tools=["Read", "Glob", "Grep"],
@@ -246,9 +289,9 @@ npm install @anthropic-ai/claude-agent-sdk
 
       <p>注意点が2つあります。<code>setting_sources=[]</code> でも、組織の管理ポリシー、<code>~/.claude.json</code>、自動メモリは読み込まれます。自動メモリも止めるなら、環境変数 <code>CLAUDE_CODE_DISABLE_AUTO_MEMORY=1</code> を使います。もう1つ、<code>allowed_tools</code> に <code>"Read"</code> とだけ書くと、作業フォルダの外の読み取りも原則として自動で許可されます。</p>
 
-      <h3>応答を受け取る</h3>
+      <h3 id="応答を受け取る">応答を受け取る</h3>
 
-      <pre><code>async with ClaudeSDKClient(options=options) as client:  # 同じ会話を続けるので、前に直した内容が残る
+      <pre><code class="language-python">async with ClaudeSDKClient(options=options) as client:  # 同じ会話を続けるので、前に直した内容が残る
     async def fix(prompt: str) -&gt; bool:
         await client.query(prompt)
         ok = False
@@ -272,9 +315,9 @@ npm install @anthropic-ai/claude-agent-sdk
 
       <p>Claudeの応答はメッセージの列として順に届き、最後の <code>ResultMessage</code> に成否と費用の見積もりが入ります。成否は <code>subtype</code> ではなく <code>is_error</code> で見ます。ログインの失敗や利用制限で終わった場合は、<code>subtype</code> が <code>success</code> でも <code>is_error</code> が <code>True</code> になります。</p>
 
-      <h3>知らないうちに課金されないようにする</h3>
+      <h3 id="知らないうちに課金されないようにする">知らないうちに課金されないようにする</h3>
 
-      <pre><code># API キーがあるとプランのログインより優先され、従量課金になる
+      <pre><code class="language-python"># API キーがあるとプランのログインより優先され、従量課金になる
 if not args.dry_run and not args.allow_api_key and os.environ.get("ANTHROPIC_API_KEY"):
     print("ANTHROPIC_API_KEY が設定されています。従量課金になるので中止しました。")
     print("プランの利用枠で試すなら環境変数を外してください。API で試すなら --allow-api-key を付けます。")
@@ -283,9 +326,9 @@ if not args.dry_run and not args.allow_api_key and os.environ.get("ANTHROPIC_API
 
       <p>APIキーが設定されていたら、<code>--allow-api-key</code> を付けないかぎり実行を中止します。確認しているのはこの環境変数だけなので、<code>ANTHROPIC_AUTH_TOKEN</code> やクラウドの設定を使っている人は別に確認が必要です。</p>
 
-      <h3>Claudeを呼ばずに試す</h3>
+      <h3 id="claudeを呼ばずに試す">Claudeを呼ばずに試す</h3>
 
-      <pre><code># ループの止まり方のテスト
+      <pre><code class="language-bash"># ループの止まり方のテスト
 uv run --no-project python -m unittest discover -s sdk
 
 # 何も直さずに、上限で止まることを確認
@@ -306,7 +349,7 @@ uv run --no-project --with claude-agent-sdk python sdk/loop.py
 
       <p>テストは4本で、成功、上限、テストの書き換え、呼び出しの失敗という4通りの終わり方に対応しています。テストとdry-runは実行して確かめました。Claudeを実際に呼んだときの結果は、この記事には含めていません。</p>
 
-      <h2>このコードの限界</h2>
+      <h2 id="このコードの限界">このコードの限界</h2>
 
       <ul>
         <li>Bashを渡していなくても、隔離(サンドボックス)にはなりません。Claudeが編集したコードは、テストのときに自分の権限で実行されます</li>
@@ -317,7 +360,7 @@ uv run --no-project --with claude-agent-sdk python sdk/loop.py
 
       <p>実際の作業に持ち込むときも、白黒のつく判定はコードで行うこと、繰り返しに上限を付けること、道具と権限を必要な分だけ指定することは残しておきたい考え方です。</p>
 
-      <h2>参考</h2>
+      <h2 id="参考">参考</h2>
 
       <ul>
         <li><a href="https://code.claude.com/docs/en/agent-sdk/overview">https://code.claude.com/docs/en/agent-sdk/overview</a></li>
@@ -336,6 +379,25 @@ uv run --no-project --with claude-agent-sdk python sdk/loop.py
         <li><a href="https://support.claude.com/en/articles/11845131-use-claude-code-with-your-team-or-enterprise-plan">https://support.claude.com/en/articles/11845131-use-claude-code-with-your-team-or-enterprise-plan</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>シリーズ「Claude Codeを自動で回す」</h2>
+      <ol>
+        <li><a href="../2026-12-30-claude-code-loops/index.html">Claude Codeのループを /goal とStopフックで作って比べた</a></li>
+        <li><strong aria-current="page">Claude Agent SDK入門、認証と課金を押さえてループを作る</strong></li>
+      </ol>
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-08-23-agent-skills-eli5/index.html">必要な時だけ専門知識を読み込む、AIエージェントのAgent Skills入門</a></li>
+        <li><a href="../2026-08-31-claude-skills-grilling-domain-modeling/index.html">実装前にとことん問い詰める、grilling・domain-modeling・grill-with-docsという3つのSkills</a></li>
+        <li><a href="../2026-08-26-coding-agents-parallel-comparison/index.html">並列で動くエージェントは互いに話すか、Claude Code・Copilot・Codexの設計を比べる</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-12-30-claude-code-loops/index.html">Claude Codeのループを /goal とStopフックで作って比べた</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2027-01-02-recent-major-cyberattacks/index.html">2026年の大規模サイバー攻撃を「止まる」「盗まれる」「連鎖する」で整理する</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -343,5 +405,9 @@ uv run --no-project --with claude-agent-sdk python sdk/loop.py
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

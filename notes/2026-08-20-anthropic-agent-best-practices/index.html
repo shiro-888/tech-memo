@@ -5,9 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Anthropic公式記事に見るAIエージェント構築のベストプラクティス — tech-memo</title>
   <meta name="description" content="Anthropicのエンジニアリングブログが公開してきたAIエージェント構築のベストプラクティスを、設計思想からマルチエージェント、ツール設計、評価、MCPまでテーマ別に整理した参照用の技術ノート。">
-  <meta name="article:category" content="ai">
+  <meta name="article:category" content="agent">
   <meta name="article:summary" content="Anthropicが公式に公開しているAIエージェント構築のベストプラクティス記事群を、設計思想・構成要素・実行基盤・評価・MCPというテーマ別に整理し、要点とリンクをまとめた参照用ノート。">
-  <meta name="article:tags" content="Anthropic,Claude,AIエージェント,MCP,ベストプラクティス">
+  <meta name="article:tags" content="Anthropic,AIエージェント,MCP">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="Anthropic公式のエージェント記事を探すときの索引">
+  <meta name="article:point" content="最初はBuilding Effective AI AgentsとClaude Codeのベストプラクティス">
+  <meta name="article:point" content="ツールや文脈の精度はWriting effective toolsとcontext engineering">
+  <meta name="article:point" content="要約ではなく索引なので、詳細はリンク先の原文を読む">
+  <meta name="article:series" content="AIエージェントの基礎">
+  <meta name="article:series-order" content="2">
 
   <!-- CSSはルートから2階層下を参照。テンプレート/下書き(notes/_drafts/<slug>.html)/公開(notes/<slug>/index.html)で共通 -->
   <link rel="stylesheet" href="../../styles/site.css">
@@ -25,14 +32,42 @@
 
     <article>
       <h1>Anthropic公式記事に見るAIエージェント構築のベストプラクティス</h1>
-      <p class="note-meta">
-        <a class="badge-link" href="../../index.html?cat=ai"><span class="badge badge--ai">AI</span></a>
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-08-20" data-stale-days="180">
+        <a class="badge-link" href="../../index.html?cat=agent"><span class="badge badge--agent">AIエージェント・開発支援</span></a>
         <time datetime="2026-08-20">2026-08-20</time>
+        <span>情報の時点 2026-08-20</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=Anthropic">#Anthropic</a></li><li><a href="../../index.html?tag=AI%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88">#AIエージェント</a></li><li><a href="../../index.html?tag=MCP">#MCP</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>最初はBuilding Effective AI AgentsとClaude Codeのベストプラクティス</li>
+          <li>ツールや文脈の精度はWriting effective toolsとcontext engineering</li>
+          <li>要約ではなく索引なので、詳細はリンク先の原文を読む</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>Anthropic公式のエージェント記事を探すときの索引</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#出発点になる2本-エージェントとは何か">出発点になる2本、エージェントとは何か</a></li>
+          <li class="toc__h2"><a href="#複数のエージェントに分担させる">複数のエージェントに分担させる</a></li>
+          <li class="toc__h2"><a href="#エージェントを支える3つの材料">エージェントを支える3つの材料</a></li>
+          <li class="toc__h2"><a href="#動かす場所を選ぶ-sdkとホスト型基盤">動かす場所を選ぶ、SDKとホスト型基盤</a></li>
+          <li class="toc__h2"><a href="#ちゃんと機能しているかを測る">ちゃんと機能しているかを測る</a></li>
+          <li class="toc__h2"><a href="#土台にあるプロトコル-mcp">土台にあるプロトコル、MCP</a></li>
+          <li class="toc__h2"><a href="#読む順番に迷ったら">読む順番に迷ったら</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         「AIエージェントの作り方」を指南する記事は、もはや数えきれないほどあります。ただ、そのほとんどは
@@ -89,7 +124,7 @@
         <figcaption>図1: この記事で紹介する記事群の見取り図。設計思想から実行基盤、評価までを縦の流れとして読みつつ、複数エージェントへの分担は横の分岐、MCPは全体を支える土台として位置づけている。</figcaption>
       </figure>
 
-      <h2>出発点になる2本、エージェントとは何か</h2>
+      <h2 id="出発点になる2本-エージェントとは何か">出発点になる2本、エージェントとは何か</h2>
       <p>
         最初に読むべきは、この2本です。ここで語られている前提を共有していないと、以降のどの記事も
         文脈がつかみにくくなります。
@@ -113,7 +148,7 @@
         という記事でしたが、現在はClaude Codeの公式ドキュメントへ統合されています。
       </p>
 
-      <h2>複数のエージェントに分担させる</h2>
+      <h2 id="複数のエージェントに分担させる">複数のエージェントに分担させる</h2>
       <p>
         1体のエージェントで足りない場面には、複数体制という選択肢があります。
         <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a>
@@ -129,7 +164,7 @@
         運用課題が具体的な数字つきで語られているのが読みどころです。
       </p>
 
-      <h2>エージェントを支える3つの材料</h2>
+      <h2 id="エージェントを支える3つの材料">エージェントを支える3つの材料</h2>
       <p>
         エージェント自体の設計方針が決まったら、次は中身です。Anthropicはツール・コンテキスト・スキルと
         いう3つの構成要素それぞれに、単独の記事を割いています。
@@ -161,7 +196,7 @@
         設計になっています。
       </p>
 
-      <h2>動かす場所を選ぶ、SDKとホスト型基盤</h2>
+      <h2 id="動かす場所を選ぶ-sdkとホスト型基盤">動かす場所を選ぶ、SDKとホスト型基盤</h2>
       <p>
         考え方と材料が揃ったら、実際にどこでエージェントを動かすかという話になります。ここは自分で組む
         場合と、Anthropicのホスト型基盤に任せる場合とで記事が分かれています。
@@ -193,7 +228,7 @@
         この記事は、対になる関係にあります。
       </p>
 
-      <h2>ちゃんと機能しているかを測る</h2>
+      <h2 id="ちゃんと機能しているかを測る">ちゃんと機能しているかを測る</h2>
       <p>
         <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>
         （2026年1月公開）は、エージェントの評価が単発のチャット応答の評価よりなぜ難しいかを整理した
@@ -205,7 +240,7 @@
         見ることなど、評価設計の実務的な原則が並びます。
       </p>
 
-      <h2>土台にあるプロトコル、MCP</h2>
+      <h2 id="土台にあるプロトコル-mcp">土台にあるプロトコル、MCP</h2>
       <p>
         ここまでの記事の随所で前提になっているのが、Model Context Protocol（MCP）です。
         <a href="https://www.anthropic.com/news/model-context-protocol">Introducing the Model Context Protocol</a>
@@ -223,7 +258,7 @@
         いく意思表示だと言えます。
       </p>
 
-      <h2>読む順番に迷ったら</h2>
+      <h2 id="読む順番に迷ったら">読む順番に迷ったら</h2>
       <p>
         情報量が多いので、目的別に入り口を絞ると読みやすくなります。初めてエージェントを設計するなら
         Building Effective AI AgentsとClaude Codeのベストプラクティスの2本で十分に土台ができます。
@@ -233,7 +268,7 @@
         早道です。全部を一度に読む必要はありません。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Building Effective AI Agents（Anthropic Engineering）</a></li>
         <li><a href="https://code.claude.com/docs/en/best-practices">Best practices for Claude Code（Claude Docs）</a></li>
@@ -249,6 +284,26 @@
         <li><a href="https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation">Donating the Model Context Protocol and establishing the Agentic AI Foundation（Anthropic News）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>シリーズ「AIエージェントの基礎」</h2>
+      <ol>
+        <li><a href="../2026-07-03-agent-orchestration/index.html">エージェントオーケストレーション入門 — 複数の AI に役割分担させて1つの仕事を仕上げる</a></li>
+        <li><strong aria-current="page">Anthropic公式記事に見るAIエージェント構築のベストプラクティス</strong></li>
+        <li><a href="../2026-08-23-agent-skills-eli5/index.html">必要な時だけ専門知識を読み込む、AIエージェントのAgent Skills入門</a></li>
+      </ol>
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-11-23-ai-agent-tech-stack-2026/index.html">AIエージェントの技術スタックを本番案件の目線で整理する</a></li>
+        <li><a href="../2026-07-07-cloudflare-monetization-gateway/index.html">Cloudflare「Monetization Gateway」徹底解説 — Webページ・APIを&quot;アクセス課金&quot;できる基盤と競合比較</a></li>
+        <li><a href="../2026-11-24-genai-zdr/index.html">生成AIのZDR（ゼロデータ保持）で何が保証されるのか</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-08-15-tqdm-deep-learning/index.html">tqdmで深層学習の学習ループを可視化する</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-08-20-google-drive-vs-s3/index.html">スマホの写真の保存先、Google DriveとAmazon S3を比較する</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -256,5 +311,8 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

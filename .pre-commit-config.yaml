@@ -13,14 +13,16 @@ repos:
       - id: check-added-large-files     # 大容量ファイル(画像内データ等)を防止
         args: ["--maxkb=1024"]         # スクリーンショット等を見越して1MBに緩和
       - id: end-of-file-fixer           # （任意）末尾改行の整形
+        exclude: ^scripts/prism\.js$
       - id: trailing-whitespace         # （任意）行末空白の除去
+        exclude: ^scripts/prism\.js$
 
-  # index.html のカードと記事メタの食い違いを検出する（CI と同じ検査をローカルでも）
+  # 記事メタの不足と生成し忘れを検出する（CI と同じ検査をローカルでも）
   - repo: local
     hooks:
       - id: note-consistency
-        name: index.html のカードと記事メタの一致を検査
+        name: 記事メタと生成結果の一致を検査
         entry: python tools/check_consistency.py
         language: system
         pass_filenames: false
-        files: ^(index\.html|notes/.*\.html)$
+        files: ^(index\.html|notes/.*\.html|tools/build\.py)$

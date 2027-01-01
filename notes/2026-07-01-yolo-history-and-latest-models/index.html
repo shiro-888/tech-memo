@@ -5,9 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>画像認識における YOLO の歴史と最新モデル — 一段階検出器のすすみ方 — tech-memo</title>
   <meta name="description" content="物体検出の代表格 YOLO を、二段階検出器との違いから世代ごとの進化（v1〜v12）、YOLO-NAS・YOLO-World、mAP と速度のトレードオフまで初心者向けに整理した技術ノート。">
-  <meta name="article:category" content="ai">
+  <meta name="article:category" content="model">
   <meta name="article:summary" content="物体検出の定番 YOLO を、二段階検出器との違い・世代ごとの進化（v1〜v12）・派生モデル・mAP と速度のトレードオフまで初心者向けに整理。">
-  <meta name="article:tags" content="物体検出,YOLO,コンピュータビジョン,深層学習">
+  <meta name="article:tags" content="画像認識,物体検出,深層学習">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="物体検出モデルを選ぶ前の全体像の確認">
+  <meta name="article:point" content="YOLOは「領域候補→分類」の二段階を一段階の回帰にして高速化した">
+  <meta name="article:point" content="選定の軸は精度(mAP)と速度(FPS)のトレードオフ">
+  <meta name="article:point" content="実利用ではモデルごとのライセンス確認を忘れない">
+  <meta name="article:series" content="画像認識を順に読む">
+  <meta name="article:series-order" content="1">
   <!-- CSSはルートから2階層下を参照（notes/<slug>/index.html） -->
   <link rel="stylesheet" href="../../styles/site.css">
 </head>
@@ -24,14 +31,51 @@
 
     <article>
       <h1>画像認識における YOLO の歴史と最新モデル — 一段階検出器のすすみ方</h1>
-      <p class="note-meta">
-        <a class="badge-link" href="../../index.html?cat=ai"><span class="badge badge--ai">AI</span></a>
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2026-07-01" data-stale-days="180">
+        <a class="badge-link" href="../../index.html?cat=model"><span class="badge badge--model">AIモデル・基礎技術</span></a>
         <time datetime="2026-07-01">2026-07-01</time>
+        <span>情報の時点 2026-07-01</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=%E7%94%BB%E5%83%8F%E8%AA%8D%E8%AD%98">#画像認識</a></li><li><a href="../../index.html?tag=%E7%89%A9%E4%BD%93%E6%A4%9C%E5%87%BA">#物体検出</a></li><li><a href="../../index.html?tag=%E6%B7%B1%E5%B1%A4%E5%AD%A6%E7%BF%92">#深層学習</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>YOLOは「領域候補→分類」の二段階を一段階の回帰にして高速化した</li>
+          <li>選定の軸は精度(mAP)と速度(FPS)のトレードオフ</li>
+          <li>実利用ではモデルごとのライセンス確認を忘れない</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>物体検出モデルを選ぶ前の全体像の確認</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#そもそも-物体検出-とは">そもそも「物体検出」とは</a></li>
+          <li class="toc__h2"><a href="#一段階検出器-vs-二段階検出器">一段階検出器 vs 二段階検出器</a></li>
+          <li class="toc__h3"><a href="#二段階検出器-r-cnn-系-の仕組みと弱点">二段階検出器（R-CNN 系）の仕組みと弱点</a></li>
+          <li class="toc__h3"><a href="#一段階検出器という発想-yolo-の核心">一段階検出器という発想（YOLO の核心）</a></li>
+          <li class="toc__h2"><a href="#評価指標を押さえる-map-と速度のトレードオフ">評価指標を押さえる（mAP と速度のトレードオフ）</a></li>
+          <li class="toc__h2"><a href="#yolo-の歴史-世代ごとの進化">YOLO の歴史 — 世代ごとの進化</a></li>
+          <li class="toc__h3"><a href="#yolov1-v3-joseph-redmon-らによる原典">YOLOv1〜v3（Joseph Redmon らによる原典）</a></li>
+          <li class="toc__h3"><a href="#yolov4-v7-bochkovskiy-wang-liao-らの系統">YOLOv4・v7（Bochkovskiy・Wang・Liao らの系統）</a></li>
+          <li class="toc__h3"><a href="#yolov5-v8-ultralytics-による実装主導">YOLOv5・v8（Ultralytics による実装主導）</a></li>
+          <li class="toc__h3"><a href="#yolov9-v10-研究機関からの新提案">YOLOv9・v10（研究機関からの新提案）</a></li>
+          <li class="toc__h3"><a href="#yolov11-yolo11-yolov12-と最新動向">YOLOv11（YOLO11）・YOLOv12 と最新動向</a></li>
+          <li class="toc__h2"><a href="#別系統の発展-nas-とオープン語彙">別系統の発展 — NAS とオープン語彙</a></li>
+          <li class="toc__h3"><a href="#yolo-nas-アーキテクチャの自動探索">YOLO-NAS（アーキテクチャの自動探索）</a></li>
+          <li class="toc__h3"><a href="#yolo-world-テキストで対象を指定する検出">YOLO-World（テキストで対象を指定する検出）</a></li>
+          <li class="toc__h2"><a href="#どれを使えばいい-用途別の考え方">どれを使えばいい？（用途別の考え方）</a></li>
+          <li class="toc__h2"><a href="#まとめ">まとめ</a></li>
+          <li class="toc__h2"><a href="#参考リンク">参考リンク</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>
         画像から「何が・どこに」写っているかを当てる<strong>物体検出</strong>の
@@ -48,7 +92,7 @@
         行ってください）。
       </p>
 
-      <h2>そもそも「物体検出」とは</h2>
+      <h2 id="そもそも-物体検出-とは">そもそも「物体検出」とは</h2>
       <p>
         画像を扱う AI のタスクは、よく次の3つに分けて説明されます。
       </p>
@@ -68,13 +112,13 @@
         組み合わせで表されます。
       </p>
 
-      <h2>一段階検出器 vs 二段階検出器</h2>
+      <h2 id="一段階検出器-vs-二段階検出器">一段階検出器 vs 二段階検出器</h2>
       <p>
         YOLO の特徴を理解するには、それ以前に主流だった「二段階」の考え方と
         対比するのが近道です。
       </p>
 
-      <h3>二段階検出器（R-CNN 系）の仕組みと弱点</h3>
+      <h3 id="二段階検出器-r-cnn-系-の仕組みと弱点">二段階検出器（R-CNN 系）の仕組みと弱点</h3>
       <p>
         二段階検出器は、その名のとおり処理を2段構えで行います。代表が
         <strong>R-CNN</strong> とその改良版（Fast R-CNN、Faster R-CNN）です。
@@ -91,7 +135,7 @@
         動画やリアルタイム用途では、この遅さが課題になります。
       </p>
 
-      <h3>一段階検出器という発想（YOLO の核心）</h3>
+      <h3 id="一段階検出器という発想-yolo-の核心">一段階検出器という発想（YOLO の核心）</h3>
       <p>
         YOLO は発想を変えました。「候補を出してから調べる」のではなく、
         画像を<strong>一度ネットワークに通すだけ</strong>で、枠の位置と
@@ -148,7 +192,7 @@
         <figcaption>図1: 二段階検出器は「候補抽出→分類」の2段構え、YOLO はこれを1回のネットワーク推論にまとめる。</figcaption>
       </figure>
 
-      <h2>評価指標を押さえる（mAP と速度のトレードオフ）</h2>
+      <h2 id="評価指標を押さえる-map-と速度のトレードオフ">評価指標を押さえる（mAP と速度のトレードオフ）</h2>
       <p>
         各世代の「良さ」を比べるには、ものさし（評価指標）を知っておくと
         便利です。物体検出では主に次の2つが使われます。
@@ -199,7 +243,7 @@
         <figcaption>図2: 精度（mAP）と速度（FPS）はトレードオフになりやすい（概念図であり、実際の数値やモデルを表すものではない）。</figcaption>
       </figure>
 
-      <h2>YOLO の歴史 — 世代ごとの進化</h2>
+      <h2 id="yolo-の歴史-世代ごとの進化">YOLO の歴史 — 世代ごとの進化</h2>
       <p>
         YOLO は単一のチームが一貫して開発してきたわけではなく、
         <strong>開発の主体が世代によって移り変わっている</strong>点が
@@ -275,7 +319,7 @@
         <figcaption>図3: YOLO は単一の系統ではなく、開発主体ごとに複数の系譜が並行して世代を重ねてきた。v12系の位置づけは登場間もなく流動的。</figcaption>
       </figure>
 
-      <h3>YOLOv1〜v3（Joseph Redmon らによる原典）</h3>
+      <h3 id="yolov1-v3-joseph-redmon-らによる原典">YOLOv1〜v3（Joseph Redmon らによる原典）</h3>
       <p>
         最初の YOLO（v1）は Joseph Redmon らによって提案されました
         （2015〜2016 年ごろ）。検出を回帰問題として解く一段階方式を打ち立てた
@@ -287,7 +331,7 @@
         バックボーン（特徴抽出部）が採用され、小さな物体への強さが増しました。
       </p>
 
-      <h3>YOLOv4・v7（Bochkovskiy・Wang・Liao らの系統）</h3>
+      <h3 id="yolov4-v7-bochkovskiy-wang-liao-らの系統">YOLOv4・v7（Bochkovskiy・Wang・Liao らの系統）</h3>
       <p>
         原作者が研究から離れたのち、開発の系譜は別の研究者たちへと
         引き継がれていきます。<strong>v4</strong>（2020 年ごろ、Alexey
@@ -302,7 +346,7 @@
         産業用途を意識した設計のモデルとして紹介されています。
       </p>
 
-      <h3>YOLOv5・v8（Ultralytics による実装主導）</h3>
+      <h3 id="yolov5-v8-ultralytics-による実装主導">YOLOv5・v8（Ultralytics による実装主導）</h3>
       <p>
         <strong>v5</strong>（2020 年ごろ）は <strong>Ultralytics</strong> 社による
         PyTorch ベースの実装で、導入の手軽さや使いやすさから一気に普及しました。
@@ -315,7 +359,7 @@
         1つの枠組みで扱えるようになった点が特徴とされます。
       </p>
 
-      <h3>YOLOv9・v10（研究機関からの新提案）</h3>
+      <h3 id="yolov9-v10-研究機関からの新提案">YOLOv9・v10（研究機関からの新提案）</h3>
       <p>
         2024 年ごろには、研究機関を中心に新しいアイデアが相次ぎました。
         <strong>v9</strong> は、学習時の勾配情報をうまく扱う工夫（PGI）や
@@ -328,7 +372,7 @@
         押さえておくとよいでしょう。
       </p>
 
-      <h3>YOLOv11（YOLO11）・YOLOv12 と最新動向</h3>
+      <h3 id="yolov11-yolo11-yolov12-と最新動向">YOLOv11（YOLO11）・YOLOv12 と最新動向</h3>
       <p>
         Ultralytics は 2024 年に <strong>YOLO11</strong>（v11）を公開し、
         効率と精度のさらなる改善を図ったとされます。さらに 2025 年ごろには
@@ -340,13 +384,13 @@
         最新の事実を確認してください。
       </p>
 
-      <h2>別系統の発展 — NAS とオープン語彙</h2>
+      <h2 id="別系統の発展-nas-とオープン語彙">別系統の発展 — NAS とオープン語彙</h2>
       <p>
         「v1, v2, …」という番号の系譜とは別に、YOLO の名を冠した
         特徴的な派生モデルも登場しています。
       </p>
 
-      <h3>YOLO-NAS（アーキテクチャの自動探索）</h3>
+      <h3 id="yolo-nas-アーキテクチャの自動探索">YOLO-NAS（アーキテクチャの自動探索）</h3>
       <p>
         <strong>YOLO-NAS</strong>（Deci 社によるとされる、2023 年ごろ）は、
         <strong>NAS（Neural Architecture Search：ニューラルネットの構造を
@@ -355,7 +399,7 @@
         見つけさせる、という発想です。
       </p>
 
-      <h3>YOLO-World（テキストで対象を指定する検出）</h3>
+      <h3 id="yolo-world-テキストで対象を指定する検出">YOLO-World（テキストで対象を指定する検出）</h3>
       <p>
         <strong>YOLO-World</strong>（Tencent の研究グループによるとされる、
         2024 年ごろ）は、<strong>オープン語彙（open-vocabulary）検出</strong>
@@ -366,7 +410,7 @@
         注目されています。
       </p>
 
-      <h2>どれを使えばいい？（用途別の考え方）</h2>
+      <h2 id="どれを使えばいい-用途別の考え方">どれを使えばいい？（用途別の考え方）</h2>
       <p>
         「結局どれが一番か」は用途次第で、一概には決められません。
         選ぶときの観点を挙げます。
@@ -388,13 +432,13 @@
         （具体的な書き方は採用するライブラリの公式ドキュメントに従って
         ください。下記は擬似コードです）。
       </p>
-      <pre><code># 擬似コード（イメージ）：学習済みモデルで画像を検出する
+      <pre><code class="language-python"># 擬似コード（イメージ）：学習済みモデルで画像を検出する
 model = load_model("yolo-xxx")        # 学習済みモデルを読み込む
 results = model.predict("image.jpg")  # 画像を1回通して検出
 for box in results.boxes:             # 検出結果（枠）を取り出す
     print(box.label, box.score, box.xyxy)  # 種類・信頼度・座標</code></pre>
 
-      <h2>まとめ</h2>
+      <h2 id="まとめ">まとめ</h2>
       <p>
         YOLO は、検出を「領域候補→分類」の二段階から
         <strong>一段階の回帰問題</strong>へと置き換えることで、
@@ -411,7 +455,7 @@ for box in results.boxes:             # 検出結果（枠）を取り出す
         各モデルの公式情報で最新の事実を確認することをおすすめします。
       </p>
 
-      <h2>参考リンク</h2>
+      <h2 id="参考リンク">参考リンク</h2>
       <ul>
         <li><a href="https://github.com/ultralytics/ultralytics">Ultralytics（YOLOv8 / YOLO11 などの公式リポジトリ）</a></li>
         <li><a href="https://docs.ultralytics.com/">Ultralytics ドキュメント（YOLO の使い方・モデル一覧）</a></li>
@@ -420,6 +464,26 @@ for box in results.boxes:             # 検出結果（枠）を取り出す
         <li><a href="https://arxiv.org/abs/1506.02640">論文: You Only Look Once（YOLOv1, arXiv）</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>シリーズ「画像認識を順に読む」</h2>
+      <ol>
+        <li><strong aria-current="page">画像認識における YOLO の歴史と最新モデル — 一段階検出器のすすみ方</strong></li>
+        <li><a href="../2026-07-02-image-classification-standards/index.html">画像分類のデファクトスタンダード — CNN から ViT・基盤モデルまで</a></li>
+        <li><a href="../2026-07-02-dinov2-explained/index.html">DINOv2 とは — ラベルもテキストも使わずに学ぶ「万能の視覚特徴」</a></li>
+      </ol>
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-09-27-transformer-basics/index.html">生成AIの土台になった論文、Transformerの仕組みをやさしく解説する</a></li>
+        <li><a href="../2026-08-15-tqdm-deep-learning/index.html">tqdmで深層学習の学習ループを可視化する</a></li>
+        <li><a href="../2026-09-23-jev-ai-decision-model/index.html">急に見かけるようになった「Jev」の正体、文章を書かないAIモデルを調べてみた</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2026-06-28-how-this-site-is-built/index.html">このサイトの作り方 — ガードレールを土台にした技術ノートサイト</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2026-07-02-dinov2-explained/index.html">DINOv2 とは — ラベルもテキストも使わずに学ぶ「万能の視覚特徴」</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -427,5 +491,9 @@ for box in results.boxes:             # 検出結果（枠）を取り出す
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/prism.js"></script>
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>
