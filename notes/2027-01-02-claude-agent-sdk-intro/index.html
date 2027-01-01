@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude Agent SDK入門、認証と課金を押さえてループを作る — tech-memo</title>
+  <meta name="description" content="Claude Codeの仕組みを自分のプログラムから呼び出せるClaude Agent SDKの入門です。動く場所、認証と課金の条件、テストが通るまで直させるループを順に説明します。">
+  <meta name="article:category" content="ai">
+  <meta name="article:summary" content="Claude Codeの仕組みを自分のプログラムから呼び出せるClaude Agent SDKの入門です。動く場所、認証と課金の条件、テストが通るまで直させるループを順に説明します。">
+  <meta name="article:tags" content="Claude Agent SDK,Python,認証,課金">
+  <link rel="stylesheet" href="../../styles/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">本文へスキップ</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="site-title" href="../../index.html">tech-memo</a>
+    </div>
+  </header>
+
+  <main class="container" id="main">
+    <a class="back-link" href="../../index.html">&larr; ノート一覧に戻る</a>
+
+    <article>
+      <h1>Claude Agent SDK入門、認証と課金を押さえてループを作る</h1>
+      <p class="note-meta">
+        <a class="badge-link" href="../../index.html?cat=ai"><span class="badge badge--ai">AI</span></a>
+        <time datetime="2027-01-02">2027-01-02</time>
+      </p>
+
+      <p class="site-notice site-notice--compact" role="note">
+        この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
+      </p>
+
+      <p>Claude Agent SDKは、Claude Codeのエージェント機能をPythonやTypeScriptのプログラムから呼び出すライブラリです。ファイルを読んで編集し、コマンドを実行しながら作業を進める仕組みを、自分のコードに組み込めます。</p>
+
+      <p>この記事では、何がどこで動くのか、どう認証して何にお金がかかるのかを先に説明します。後半では、テストが通るまでClaudeに直させる小さなループを読みます。料金とプランの扱いは変わることがあります。ここに書いた内容は2027年1月1日に公式の情報で確認したものです。</p>
+
+      <h2>似た道具との違い</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>道具</th><th>繰り返しを回すところ</th><th>向いている場面</th></tr></thead>
+          <tbody>
+            <tr><td>Agent SDK</td><td>自分のプロセスから起動したClaude Code</td><td>自分のアプリやスクリプトにエージェントを組み込む</td></tr>
+            <tr><td>Claude Code CLI</td><td>ターミナルのClaude Code</td><td>対話しながらの開発や一回きりの作業</td></tr>
+            <tr><td>Client SDK</td><td>自分のコード(ベータのtool runnerに任せることもできる)</td><td>Claude APIを直接呼ぶ</td></tr>
+            <tr><td>Managed Agents</td><td>Anthropicがホストする環境</td><td>ループの運用を任せる</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>どこで動くのか</h2>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 600 160" style="--diagram-min-width: 460px" role="img" aria-labelledby="where-title" xmlns="http://www.w3.org/2000/svg">
+          <title id="where-title">自分のマシンでプログラムがclaudeの子プロセスを起動し、子プロセスがモデルのAPIと通信する</title>
+          <defs>
+            <marker id="where-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+            </marker>
+          </defs>
+          <rect x="8" y="12" width="420" height="136" rx="10" fill="none" stroke="currentColor" stroke-dasharray="5 4"/>
+          <text class="label" x="22" y="36">SDKを動かすマシン</text>
+          <rect class="node" x="22" y="56" width="160" height="70" rx="8"/>
+          <text class="label" x="102" y="88" text-anchor="middle">自分のコード</text>
+          <text class="label" x="102" y="110" text-anchor="middle">+ SDK</text>
+          <rect class="node node--accent" x="250" y="56" width="164" height="70" rx="8"/>
+          <text class="label" x="332" y="88" text-anchor="middle">claude子プロセス</text>
+          <text class="label" x="332" y="110" text-anchor="middle">ループとツール</text>
+          <rect class="node" x="476" y="56" width="116" height="70" rx="8"/>
+          <text class="label" x="534" y="96" text-anchor="middle">モデル</text>
+          <path class="arrow" d="M182 91 L250 91" marker-start="url(#where-arrow)" marker-end="url(#where-arrow)"/>
+          <path class="arrow" d="M414 91 L476 91" marker-start="url(#where-arrow)" marker-end="url(#where-arrow)"/>
+        </svg>
+        <figcaption>図1 ツールは手元で実行され、推論はAPI側で行われる</figcaption>
+      </figure>
+
+      <p>SDKの <code>query()</code> などを呼ぶと、SDKは <code>claude</code> の子プロセスを起動し、標準入出力でやりとりします。ループを回してツールを実行するのはこの子プロセスです。ファイルの読み書きもコマンドの実行も、SDKを動かしているマシンの上で起こります。モデルの推論は、AnthropicのAPIか、選んだクラウドの側で行われます。</p>
+
+      <p>会話の記録は、標準では手元の <code>~/.claude/projects/</code> に残ります。コンテナで本番運用するなら、この記録と作業フォルダをどこに保存するかを設計に入れる必要があります。</p>
+
+      <h2>始める準備</h2>
+
+      <p>Python版はPython 3.10以上、TypeScript版はNode.js 18.14以上が必要です。</p>
+
+      <pre><code># Python(どちらか一方)
+uv add claude-agent-sdk
+pip install claude-agent-sdk
+
+# TypeScript
+npm install @anthropic-ai/claude-agent-sdk
+</code></pre>
+
+      <p>どちらもClaude Codeの実行ファイルを同梱しているので、多くの環境では別にインストールする必要はありません。ARM64版Windowsのように同梱されない場合は、Claude Codeを自分でインストールします。一度きりの依頼には <code>query()</code> が使えます。Pythonで同じ会話を続けたいときは <code>ClaudeSDKClient</code> を使います。</p>
+
+      <h2>認証の方法</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>方法</th><th>設定</th><th>支払い先</th></tr></thead>
+          <tbody>
+            <tr><td>プランのログイン</td><td><code>claude</code> を起動して <code>/login</code></td><td>契約しているプラン</td></tr>
+            <tr><td>長期トークン</td><td><code>claude setup-token</code> で作り、<code>CLAUDE_CODE_OAUTH_TOKEN</code> に設定</td><td>契約しているプラン</td></tr>
+            <tr><td>APIキー</td><td><code>ANTHROPIC_API_KEY</code></td><td>Claude Consoleで従量課金</td></tr>
+            <tr><td>クラウド事業者</td><td><code>CLAUDE_CODE_USE_BEDROCK</code>、<code>_VERTEX</code>、<code>_FOUNDRY</code>、<code>_ANTHROPIC_AWS</code></td><td>クラウド側で従量課金</td></tr>
+            <tr><td>ゲートウェイ</td><td><code>ANTHROPIC_AUTH_TOKEN</code> など</td><td>接続先しだい</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>複数を設定していると、クラウド事業者の設定、<code>ANTHROPIC_AUTH_TOKEN</code>、<code>ANTHROPIC_API_KEY</code>、<code>apiKeyHelper</code>、<code>CLAUDE_CODE_OAUTH_TOKEN</code> の順に優先されます。<code>/login</code> のログインはこれらより後です。プランで動かすつもりでも、<code>ANTHROPIC_API_KEY</code> が残っていると従量課金になります。どれが使われているかは、<code>claude</code> の <code>/status</code> で確認できます。</p>
+
+      <p>長期トークンは、CIのようにブラウザでログインできない環境向けです。有効期限は1年で、Pro、Max、Ultra、Team、Enterpriseのいずれかが必要です。</p>
+
+      <p>自分だけで使うツールは、プランのログインでも動きます。ただし公式ドキュメントは、SDKで製品やサービスを作る開発者にはAPIキーかクラウドの認証を使うよう案内しています。事前の承認がないかぎり、自分の製品の利用者にclaude.aiのログインや利用枠を使わせることは認められていません。</p>
+
+      <h2>お金がかかる条件</h2>
+
+      <ul>
+        <li>APIキーやクラウドの認証を使うと、使ったトークンの量で課金されます</li>
+        <li>Pro、Max、Ultraのプランでusage credits(追加利用のクレジット)を有効にしていると、利用枠を使い切ったあとの分はAPIの料金で課金されます。Teamと席定額のEnterpriseでも、組織が有効にすれば同じように使えます</li>
+        <li>ProやTeamのStandard席などでは、Fableモデルはプランの利用枠に含まれず、最初からusage creditsを使います</li>
+      </ul>
+
+      <p>Max、Ultra、Teamには、毎月のAPIクレジットも付きます。金額はMaxが100ドル、Ultraが200ドル、Teamは席の数と種類に応じて最大500ドルです。claude.aiの設定で連携したConsole組織のAPIキーから使い、残りは翌月に繰り越せません。ProとEnterpriseは対象外です。</p>
+
+      <p>Anthropicは以前、プランでのAgent SDKの利用の扱いを変えると予告し、2026年6月にその変更を一時停止しました。今後また変わる可能性があります。</p>
+
+      <h2>Enterpriseプランで使う場合</h2>
+
+      <p>ここは公開情報にもとづく一般的な説明です。プランのログインと長期トークンは、Enterpriseでも使えます。</p>
+
+      <p>現行のEnterpriseの席にはClaude Codeが含まれますが、使った分は席の料金とは別に、APIの料金で課金されます。プランのログインで使っても同じです。以前の席定額の契約では、席に含まれる利用枠から先に使います。以前の契約でClaude Codeを使えるのは、Chat + Claude Code席かPremium席です。</p>
+
+      <p>管理者は、ログイン方法、ログインできる組織、接続先を制限できます。ログイン方法や組織を制限している端末では、<code>ANTHROPIC_API_KEY</code> などで認証するセッションは起動できません。試す前に、SDKの利用と長期トークンの発行が組織のルールに合っているかを管理者に確認してください。</p>
+
+      <h2>テストが通るまで直させるループを読む</h2>
+
+      <p><a href="../2026-12-30-claude-code-loops/">以前の記事</a>では、<code>/goal</code> とStopフックでClaude Codeを働かせ続けました。SDKでは、繰り返しそのものを自分のコードが持ちます。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th><code>/goal</code></th><th>Stopフック</th><th>Agent SDK</th></tr></thead>
+          <tbody>
+            <tr><td>繰り返しを持つ</td><td>Claude Code</td><td>Claude Code</td><td>自分のコード</td></tr>
+            <tr><td>続けるかの判定</td><td>小型モデル</td><td>自分のスクリプト</td><td>自分のコード</td></tr>
+            <tr><td>回数の上限</td><td>条件の文章に書く</td><td>スクリプトで数える</td><td>ループの変数とSDKの設定</td></tr>
+            <tr><td>使える道具</td><td>開いているセッションのまま</td><td>開いているセッションのまま</td><td>コードで指定</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>テストが通ったかどうかは終了コードで決まるので、AIに判断させる必要はありません。判定と繰り返しは普通のプログラムで行い、直す作業だけをClaudeに任せます。題材は、わざと不具合を入れた練習用のPythonのCLIです。以下は <code>loop.py</code> からの抜粋です。</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 440 300" style="--diagram-min-width: 320px" role="img" aria-labelledby="loop-title" xmlns="http://www.w3.org/2000/svg">
+          <title id="loop-title">テストで判定し、失敗していて上限未満ならClaudeに直させて判定に戻る</title>
+          <defs>
+            <marker id="loop-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+            </marker>
+          </defs>
+          <rect class="node" x="70" y="10" width="200" height="50" rx="8"/>
+          <text class="label" x="170" y="41" text-anchor="middle">テストで判定</text>
+          <rect class="node" x="70" y="120" width="200" height="50" rx="8"/>
+          <text class="label" x="170" y="151" text-anchor="middle">回数は上限未満か</text>
+          <rect class="node node--accent" x="70" y="230" width="200" height="50" rx="8"/>
+          <text class="label" x="170" y="261" text-anchor="middle">Claudeが1件直す</text>
+          <rect class="node" x="330" y="65" width="96" height="50" rx="8"/>
+          <text class="label" x="378" y="96" text-anchor="middle">終了</text>
+          <path class="arrow" d="M170 60 L170 120" marker-end="url(#loop-arrow)"/>
+          <path class="arrow" d="M170 170 L170 230" marker-end="url(#loop-arrow)"/>
+          <path class="arrow" d="M270 35 L378 35 L378 65" marker-end="url(#loop-arrow)"/>
+          <path class="arrow" d="M270 145 L378 145 L378 115" marker-end="url(#loop-arrow)"/>
+          <path class="arrow" d="M70 255 L26 255 L26 35 L70 35" marker-end="url(#loop-arrow)"/>
+          <text class="label" x="284" y="27">失敗以外</text>
+          <text class="label" x="284" y="165">上限</text>
+        </svg>
+        <figcaption>図2 呼び出しがエラーになった場合もそこで終了する</figcaption>
+      </figure>
+
+      <h3>止め方</h3>
+
+      <pre><code>async def loop(check: Check, fix: Fix, max_rounds: int) -&gt; str:
+    """判定して、失敗なら直させる。戻り値: passed / limit / tests_changed / error"""
+    rounds = 0
+    while True:
+        status, output = check()
+        print(f"[判定] 直した回数 {rounds}/{max_rounds}: {status}")
+        if status != "failed":
+            return status
+        if rounds &gt;= max_rounds:
+            return "limit"
+        if not await fix(build_prompt(output)):
+            return "error"
+        rounds += 1
+</code></pre>
+
+      <p><code>check</code> と <code>fix</code> を引数で受け取るのがこの関数の工夫です。偽物を渡せば、Claudeを呼ばずに止まり方を試せます。また、毎回自分のコードがテストを実行するので、Claudeの「直しました」を成功の根拠にしません。</p>
+
+      <h3>テストの書き換えを見張る</h3>
+
+      <pre><code>def check() -&gt; tuple[str, str]:
+    """('passed' | 'failed' | 'tests_changed', 説明) を返す。"""
+    code, changed = run(["git", "status", "--porcelain", "--", "tests"])
+    if code != 0 or changed.strip():
+        return "tests_changed", changed
+    try:
+        code, output = run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-t", "."])
+    except subprocess.TimeoutExpired:
+        return "failed", "テストが60秒以内に終わりません。"
+    return ("passed" if code == 0 else "failed"), output[-2000:]
+</code></pre>
+
+      <p>「テストを通して」と頼まれたAIには、不具合を直す代わりにテストを書き換える抜け道があります。指示文で禁止したうえで、テストの前に <code>git status</code> で <code>tests/</code> の変更がないかを確かめます。出力は末尾の2000文字だけを渡して、使うトークンを抑えています。</p>
+
+      <h3>道具と権限を絞る</h3>
+
+      <pre><code>options = ClaudeAgentOptions(
+    cwd=ROOT,
+    tools=["Read", "Edit", "Glob", "Grep"],  # 使える道具を絞る。テストはこのコードが実行するので Bash は渡さない
+    allowed_tools=["Read", "Glob", "Grep"],
+    permission_mode="acceptEdits",  # 作業フォルダ内の編集は確認なしで許可
+    setting_sources=[],  # 手元の設定、CLAUDE.md、フックを読み込まない
+    strict_mcp_config=True,  # 手元の MCP サーバーも使わない
+    max_turns=MAX_TURNS,
+    max_budget_usd=MAX_BUDGET_USD,
+)
+</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>設定</th><th>意味と注意点</th></tr></thead>
+          <tbody>
+            <tr><td><code>tools</code></td><td>Claudeが持てる道具。道具を減らしたいときはこちらを使う</td></tr>
+            <tr><td><code>allowed_tools</code></td><td>確認なしで実行してよい道具。使える道具を制限する設定ではない</td></tr>
+            <tr><td><code>permission_mode="acceptEdits"</code></td><td>作業フォルダ内の編集を自動で許可する。フォルダ外や保護されたパスは対象外</td></tr>
+            <tr><td><code>setting_sources=[]</code></td><td>user、project、localの設定を読まない</td></tr>
+            <tr><td><code>strict_mcp_config=True</code></td><td>コードで指定したMCPサーバーだけを使う</td></tr>
+            <tr><td><code>max_turns</code></td><td>1回の依頼の中の往復回数の上限</td></tr>
+            <tr><td><code>max_budget_usd</code></td><td>手元で見積もった金額の上限。請求額そのものではなく、最後の応答の分だけ超えることがある</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>注意点が2つあります。<code>setting_sources=[]</code> でも、組織の管理ポリシー、<code>~/.claude.json</code>、自動メモリは読み込まれます。自動メモリも止めるなら、環境変数 <code>CLAUDE_CODE_DISABLE_AUTO_MEMORY=1</code> を使います。もう1つ、<code>allowed_tools</code> に <code>"Read"</code> とだけ書くと、作業フォルダの外の読み取りも原則として自動で許可されます。</p>
+
+      <h3>応答を受け取る</h3>
+
+      <pre><code>async with ClaudeSDKClient(options=options) as client:  # 同じ会話を続けるので、前に直した内容が残る
+    async def fix(prompt: str) -&gt; bool:
+        await client.query(prompt)
+        ok = False
+        async for message in client.receive_response():
+            if isinstance(message, AssistantMessage):
+                for block in message.content:
+                    if isinstance(block, TextBlock):
+                        print(block.text)
+                    elif isinstance(block, ToolUseBlock):
+                        print(f"  [{block.name}] {block.input.get('file_path', '')}")
+            elif isinstance(message, ResultMessage):
+                ok = not message.is_error
+                cost = "-" if message.total_cost_usd is None else f"${message.total_cost_usd:.4f}"
+                print(f"  結果: {message.subtype} / ターン {message.num_turns} / 見積もり累計 {cost}")
+                if message.is_error and message.result:
+                    print(f"  {message.result}")
+        return ok
+
+    return await loop(check, fix, max_rounds)
+</code></pre>
+
+      <p>Claudeの応答はメッセージの列として順に届き、最後の <code>ResultMessage</code> に成否と費用の見積もりが入ります。成否は <code>subtype</code> ではなく <code>is_error</code> で見ます。ログインの失敗や利用制限で終わった場合は、<code>subtype</code> が <code>success</code> でも <code>is_error</code> が <code>True</code> になります。</p>
+
+      <h3>知らないうちに課金されないようにする</h3>
+
+      <pre><code># API キーがあるとプランのログインより優先され、従量課金になる
+if not args.dry_run and not args.allow_api_key and os.environ.get("ANTHROPIC_API_KEY"):
+    print("ANTHROPIC_API_KEY が設定されています。従量課金になるので中止しました。")
+    print("プランの利用枠で試すなら環境変数を外してください。API で試すなら --allow-api-key を付けます。")
+    return 2
+</code></pre>
+
+      <p>APIキーが設定されていたら、<code>--allow-api-key</code> を付けないかぎり実行を中止します。確認しているのはこの環境変数だけなので、<code>ANTHROPIC_AUTH_TOKEN</code> やクラウドの設定を使っている人は別に確認が必要です。</p>
+
+      <h3>Claudeを呼ばずに試す</h3>
+
+      <pre><code># ループの止まり方のテスト
+uv run --no-project python -m unittest discover -s sdk
+
+# 何も直さずに、上限で止まることを確認
+uv run --no-project python sdk/loop.py --dry-run
+
+# 実際にClaudeに直させる(利用枠か料金がかかり、ファイルが書き換わる)
+uv run --no-project --with claude-agent-sdk python sdk/loop.py
+</code></pre>
+
+      <p>dry-runは次のように出力して、5回で止まります(途中は省略)。</p>
+
+      <pre><code>[判定] 直した回数 0/5: failed
+  (dry-run: Claude は呼ばず、何も直さない)
+...
+[判定] 直した回数 5/5: failed
+上限に達したので停止します(未解決あり)
+</code></pre>
+
+      <p>テストは4本で、成功、上限、テストの書き換え、呼び出しの失敗という4通りの終わり方に対応しています。テストとdry-runは実行して確かめました。Claudeを実際に呼んだときの結果は、この記事には含めていません。</p>
+
+      <h2>このコードの限界</h2>
+
+      <ul>
+        <li>Bashを渡していなくても、隔離(サンドボックス)にはなりません。Claudeが編集したコードは、テストのときに自分の権限で実行されます</li>
+        <li>見張っているのは <code>tests/</code> の未コミットの変更だけです。実行後は <code>git status</code> と <code>git diff</code> で全体を確認します</li>
+        <li>エラーの結果が1回返ると、直ったかどうかを判定し直さずにループを終えます</li>
+        <li>例外は捕まえていないので、SDKの起動や接続に失敗するとPythonのエラー表示になります</li>
+      </ul>
+
+      <p>実際の作業に持ち込むときも、白黒のつく判定はコードで行うこと、繰り返しに上限を付けること、道具と権限を必要な分だけ指定することは残しておきたい考え方です。</p>
+
+      <h2>参考</h2>
+
+      <ul>
+        <li><a href="https://code.claude.com/docs/en/agent-sdk/overview">https://code.claude.com/docs/en/agent-sdk/overview</a></li>
+        <li><a href="https://code.claude.com/docs/en/agent-sdk/quickstart">https://code.claude.com/docs/en/agent-sdk/quickstart</a></li>
+        <li><a href="https://code.claude.com/docs/en/agent-sdk/hosting">https://code.claude.com/docs/en/agent-sdk/hosting</a></li>
+        <li><a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">https://code.claude.com/docs/en/agent-sdk/agent-loop</a></li>
+        <li><a href="https://code.claude.com/docs/en/agent-sdk/permissions">https://code.claude.com/docs/en/agent-sdk/permissions</a></li>
+        <li><a href="https://code.claude.com/docs/en/agent-sdk/claude-code-features">https://code.claude.com/docs/en/agent-sdk/claude-code-features</a></li>
+        <li><a href="https://code.claude.com/docs/en/authentication">https://code.claude.com/docs/en/authentication</a></li>
+        <li><a href="https://code.claude.com/docs/en/legal-and-compliance">https://code.claude.com/docs/en/legal-and-compliance</a></li>
+        <li><a href="https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan">https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan</a></li>
+        <li><a href="https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans">https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans</a></li>
+        <li><a href="https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan">https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan</a></li>
+        <li><a href="https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans">https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans</a></li>
+        <li><a href="https://support.claude.com/en/articles/11526368-how-am-i-billed-for-my-enterprise-plan">https://support.claude.com/en/articles/11526368-how-am-i-billed-for-my-enterprise-plan</a></li>
+        <li><a href="https://support.claude.com/en/articles/11845131-use-claude-code-with-your-team-or-enterprise-plan">https://support.claude.com/en/articles/11845131-use-claude-code-with-your-team-or-enterprise-plan</a></li>
+      </ul>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 tech-memo</p>
+    </div>
+  </footer>
+</body>
+</html>
