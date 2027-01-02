@@ -31,14 +31,46 @@
 
     <article>
       <h1>Claudeのプロンプトとコンテキストの設計、モデル選びからキャッシュまで</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2027-01-02" data-stale-days="180">
         <a class="badge-link" href="../../index.html?cat=aiops"><span class="badge badge--aiops">AI運用・活用</span></a>
         <time datetime="2027-01-02">2027-01-02</time>
+        <span>情報の時点 2027-01-02</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=LLM">#LLM</a></li><li><a href="../../index.html?tag=Claude%20API">#Claude API</a></li><li><a href="../../index.html?tag=%E3%83%97%E3%83%AD%E3%83%B3%E3%83%97%E3%83%88">#プロンプト</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>評価を作り、effortを調整してからモデルを替える</li>
+          <li>長い文書は前、質問は後ろに置く</li>
+          <li>キャッシュは先頭からの完全一致で効く</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>Claude APIを使う処理の精度と費用を見直すとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#モデルを選ぶ">モデルを選ぶ</a></li>
+          <li class="toc__h2"><a href="#思考を制御する">思考を制御する</a></li>
+          <li class="toc__h2"><a href="#プロンプトの書き方">プロンプトの書き方</a></li>
+          <li class="toc__h2"><a href="#長い文書を渡す">長い文書を渡す</a></li>
+          <li class="toc__h2"><a href="#文脈を絞る">文脈を絞る</a></li>
+          <li class="toc__h2"><a href="#プロンプトキャッシュ">プロンプトキャッシュ</a></li>
+          <li class="toc__h2"><a href="#症状から引く">症状から引く</a></li>
+          <li class="toc__h2"><a href="#確認問題">確認問題</a></li>
+          <li class="toc__h3"><a href="#問1">問1</a></li>
+          <li class="toc__h3"><a href="#問2">問2</a></li>
+          <li class="toc__h3"><a href="#問3">問3</a></li>
+          <li class="toc__h2"><a href="#参考webサイト">参考Webサイト</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>Claudeを組み込んだ処理で精度や費用が思わしくないとき、見直す場所はモデル、プロンプト、渡す文脈、キャッシュの4つに分けられます。公式ドキュメントの内容を2027年1月2日に確認して整理しました。モデル名と料金の倍率は変わりやすいので、使う前に参考欄のページで確かめてください。</p>
 
@@ -75,7 +107,7 @@
         <figcaption>図1 並べ方の例。左ほど変わらず、右ほど毎回変わる</figcaption>
       </figure>
 
-      <h2>モデルを選ぶ</h2>
+      <h2 id="モデルを選ぶ">モデルを選ぶ</h2>
       <p>公式の手順は、用途に合った評価を作り、実際のプロンプトとデータで比べ、品質と費用を天秤にかけるというものです。</p>
 
       <div class="table-wrap">
@@ -93,7 +125,7 @@
       <p>始め方は2通りあります。軽いモデルから始めて足りなければ上げるやり方と、上位モデルで品質を出してから下げるやり方です。後者では、モデルを替える前に effort(考える深さや使うトークン量の指定)を下げて試します。公式は、effortの調整がモデルの切り替えよりうまくいくことが多いとしています。</p>
       <p>安いモデルと上位モデルを組み合わせる方法もあります。安いモデルが作業して難しい判断だけ上位に相談する形と、上位モデルが計画して安いモデルに配る形です。</p>
 
-      <h2>思考を制御する</h2>
+      <h2 id="思考を制御する">思考を制御する</h2>
       <ul>
         <li>adaptive thinking(<code>thinking: {type: "adaptive"}</code>)では、考えるかどうかと深さをモデルがリクエストごとに決めます。深さはまず effort で調整します。</li>
         <li><code>budget_tokens</code> で考える量を固定する拡張思考は非推奨です。4.7以降のモデルは受け付けず、400エラーを返します。</li>
@@ -101,7 +133,7 @@
         <li>新しいモデルへ移す前に、移行ガイドで壊れる変更を確かめます。ゼロデータ保持の契約がある場合は、そのモデルのデータ保持の条件も確認します。</li>
       </ul>
 
-      <h2>プロンプトの書き方</h2>
+      <h2 id="プロンプトの書き方">プロンプトの書き方</h2>
       <ul>
         <li>事情を知らない同僚が読んで迷う指示は、Claudeも迷います。順序や抜け漏れが大事な手順は番号を付けます。</li>
         <li>理由を添えます。読み上げに使うから記号を避ける、のように書くと、指示していない場面にも応用してくれます。</li>
@@ -114,14 +146,14 @@
         <li>最後のアシスタント発話を書きかけで渡す prefill は、4.6以降のモデルでは400エラーになります。指示や構造化出力に置き換えます。</li>
       </ul>
 
-      <h2>長い文書を渡す</h2>
+      <h2 id="長い文書を渡す">長い文書を渡す</h2>
       <p>2万トークンを超えるような資料では、資料を上に、質問と指示を下に置きます。公式のテストでは、質問を末尾に置くと応答の質が最大30%上がり、複数文書の複雑な入力で特に効いたとされています。</p>
       <ul>
         <li>文書は <code>&lt;document&gt;</code> で1件ずつ包み、<code>&lt;source&gt;</code> と <code>&lt;document_content&gt;</code> で出典と本文を分けます。</li>
         <li>先に関係する箇所を引用させてから、本題に答えさせます。</li>
       </ul>
 
-      <h2>文脈を絞る</h2>
+      <h2 id="文脈を絞る">文脈を絞る</h2>
       <p>コンテキストは有限の資源です。トークンが増えるほど、中の情報を正確に思い出す力が落ちます(context rot)。欲しい結果につながる情報を、できるだけ少ない量で渡すことを目指します。</p>
 
       <div class="table-wrap">
@@ -140,7 +172,7 @@
 
       <p>Claude Codeは組み合わせの例です。CLAUDE.mdは最初に読み込み、ほかのファイルは glob や grep で必要になってから読みます。</p>
 
-      <h2>プロンプトキャッシュ</h2>
+      <h2 id="プロンプトキャッシュ">プロンプトキャッシュ</h2>
       <p>キャッシュは、先頭から完全に一致する部分だけが再利用されます。順番は tools、system、messages で、ある段を変えるとその段より後ろも使えなくなります。</p>
 
       <div class="table-wrap">
@@ -167,7 +199,7 @@
         <li>最初の応答が始まる前に、同じ前置きのリクエストを並列で送っている。1件目の応答が始まってから残りを送ります。</li>
       </ul>
 
-      <h2>症状から引く</h2>
+      <h2 id="症状から引く">症状から引く</h2>
       <p>次の表は、上の内容を症状の側から引けるように整理した目安で、公式の指針そのものではありません。</p>
 
       <div class="table-wrap">
@@ -184,23 +216,23 @@
         </table>
       </div>
 
-      <h2>確認問題</h2>
+      <h2 id="確認問題">確認問題</h2>
       <p>読み返すときに使う自作の問題です。公式ドキュメントの内容をもとに作りました。</p>
-      <h3>問1</h3>
+      <h3 id="問1">問1</h3>
       <p>サポート用エージェントの長いシステムプロンプトは、先頭が「受付日時とチケットID」で、続いて規程と手順が入っています。キャッシュは設定済みですが、ほとんどヒットしません。どう直しますか。</p>
       <ol type="A"><li>有効期限を1時間に延ばす</li><li>日時とIDを規程と手順の後ろへ移し、変わらない部分の末尾にブレークポイントを置く</li><li>規程を要約して短くする</li><li>軽いモデルに切り替える</li></ol>
       <details>
         <summary>答えと理由を見る</summary>
         <p>答えはBです。先頭に毎回変わる値があると、後ろがすべて一致しません。期限、長さ、モデルは原因と関係がありません。</p>
       </details>
-      <h3>問2</h3>
+      <h3 id="問2">問2</h3>
       <p>多数の契約書から解約条項を答える仕組みで、プロンプトが質問、指示、契約書全文の順になっています。根拠の条項を取りこぼすとき、最初に何を変えますか。</p>
       <ol type="A"><li>上位モデルに切り替える</li><li>契約書を要約してから渡す</li><li>出典付きの document タグで契約書を先頭に置き、質問を末尾に移して、関連条項を先に引用させる</li><li>「すべて確認すること」と指示を強める</li></ol>
       <details>
         <summary>答えと理由を見る</summary>
         <p>答えはCです。長い文書の渡し方が公式の勧めと逆になっています。要約は根拠の条項が消えるおそれがあります。</p>
       </details>
-      <h3>問3</h3>
+      <h3 id="問3">問3</h3>
       <p>3時間動く移行エージェントが、後半で当初の計画を忘れ、同じ調査を繰り返します。文脈の大半は古いビルドログです。合う対策を2つ選んでください。</p>
       <ol type="A"><li>使い終わったログをツール結果から消去する</li><li>コンテキストが最も大きいモデルに切り替える</li><li>計画と進捗を外部のメモに書かせ、必要なときに読ませる</li><li>システムプロンプトに「計画を忘れないこと」と足す</li></ol>
       <details>
@@ -208,7 +240,7 @@
         <p>答えはAとCです。不要な情報を減らし、大事な状態を文脈の外に持たせます。大きいモデルでもノイズは残ります。</p>
       </details>
 
-      <h2>参考Webサイト</h2>
+      <h2 id="参考webサイト">参考Webサイト</h2>
       <ul>
         <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a></li>
         <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a></li>
@@ -218,6 +250,26 @@
         <li><a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents(Anthropic)</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>シリーズ「Claudeで仕組みを作るときの要点」</h2>
+      <ol>
+        <li><a href="../2027-01-02-claude-agentic-architecture-basics/index.html">Claudeで作る仕組みの構成の選び方、ワークフローとエージェントとツール</a></li>
+        <li><strong aria-current="page">Claudeのプロンプトとコンテキストの設計、モデル選びからキャッシュまで</strong></li>
+        <li><a href="../2027-01-02-claude-agent-safety-basics/index.html">Claudeを使うエージェントの安全対策、多層防御と最小権限とデータ保持</a></li>
+      </ol>
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-11-24-genai-zdr/index.html">生成AIのZDR（ゼロデータ保持）で何が保証されるのか</a></li>
+        <li><a href="../2026-11-23-ai-agent-tech-stack-2026/index.html">AIエージェントの技術スタックを本番案件の目線で整理する</a></li>
+        <li><a href="../2026-09-27-transformer-basics/index.html">生成AIの土台になった論文、Transformerの仕組みをやさしく解説する</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2027-01-02-claude-agentic-architecture-basics/index.html">Claudeで作る仕組みの構成の選び方、ワークフローとエージェントとツール</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2027-01-02-recent-major-cyberattacks/index.html">2026年の大規模サイバー攻撃を「止まる」「盗まれる」「連鎖する」で整理する</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -225,5 +277,8 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>

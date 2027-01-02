@@ -31,18 +31,49 @@
 
     <article>
       <h1>Claudeで作る仕組みの構成の選び方、ワークフローとエージェントとツール</h1>
-      <p class="note-meta">
+<!-- gen:meta -->
+      <p class="note-meta" data-asof="2027-01-02" data-stale-days="180">
         <a class="badge-link" href="../../index.html?cat=agent"><span class="badge badge--agent">AIエージェント・開発支援</span></a>
         <time datetime="2027-01-02">2027-01-02</time>
+        <span>情報の時点 2027-01-02</span>
       </p>
+      <ul class="note-card__tags"><li><a href="../../index.html?tag=AI%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88">#AIエージェント</a></li><li><a href="../../index.html?tag=Anthropic">#Anthropic</a></li><li><a href="../../index.html?tag=%E8%A8%AD%E8%A8%88%E3%83%91%E3%82%BF%E3%83%BC%E3%83%B3">#設計パターン</a></li></ul>
+<!-- /gen:meta -->
 
       <p class="site-notice site-notice--compact" role="note">
         この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
       </p>
+<!-- gen:summary -->
+      <aside class="note-summary" aria-label="3行でわかる">
+        <p class="note-summary__title">3行でわかる</p>
+        <ul>
+          <li>要件を満たす最も単純な構成から選ぶ</li>
+          <li>手順が決まるならワークフロー、決まらないならエージェント</li>
+          <li>ツールは業務の単位でまとめて数を絞る</li>
+        </ul>
+        <dl><dt>使いどころ</dt><dd>LLMを使う処理の構成を決めるとき</dd><dt>検証</dt><dd>資料調査のみ（手元では未検証）</dd></dl>
+      </aside>
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          <li class="toc__h2"><a href="#覚えておきたい判断">覚えておきたい判断</a></li>
+          <li class="toc__h2"><a href="#単純な構成から順に検討する">単純な構成から順に検討する</a></li>
+          <li class="toc__h2"><a href="#ワークフローの5つのパターン">ワークフローの5つのパターン</a></li>
+          <li class="toc__h2"><a href="#エージェントを作るとき">エージェントを作るとき</a></li>
+          <li class="toc__h2"><a href="#ツール設計">ツール設計</a></li>
+          <li class="toc__h2"><a href="#要件から構成を絞る">要件から構成を絞る</a></li>
+          <li class="toc__h2"><a href="#確認問題">確認問題</a></li>
+          <li class="toc__h3"><a href="#問1">問1</a></li>
+          <li class="toc__h3"><a href="#問2">問2</a></li>
+          <li class="toc__h3"><a href="#問3">問3</a></li>
+          <li class="toc__h2"><a href="#参考webサイト">参考Webサイト</a></li>
+        </ul>
+      </details>
+<!-- /gen:summary -->
 
       <p>LLMを使う仕組みを作るとき、最初に迷うのは構成です。Anthropicの技術記事と公式ドキュメントをもとに、選び方とツール設計の要点を整理しました。内容は2027年1月2日に確認しています。中心にしている Building effective agents は2024年12月の記事で、記事自身が、周辺の道具立てはその後大きく変わったと注記しています。</p>
 
-      <h2>覚えておきたい判断</h2>
+      <h2 id="覚えておきたい判断">覚えておきたい判断</h2>
       <ol>
         <li>単発の呼び出しに検索と例示を足して足りるなら、エージェントにしません。</li>
         <li>手順が決まっていて一貫性が大事ならワークフロー、手順を事前に決められないならエージェントを選びます。</li>
@@ -51,7 +82,7 @@
         <li>ツールは少数にして、使い間違えにくい形にします。</li>
       </ol>
 
-      <h2>単純な構成から順に検討する</h2>
+      <h2 id="単純な構成から順に検討する">単純な構成から順に検討する</h2>
 
       <figure class="diagram">
         <svg viewBox="0 0 638 104" style="--diagram-min-width: 478px" role="img" aria-labelledby="arch-title" xmlns="http://www.w3.org/2000/svg">
@@ -94,7 +125,7 @@
         </table>
       </div>
 
-      <h2>ワークフローの5つのパターン</h2>
+      <h2 id="ワークフローの5つのパターン">ワークフローの5つのパターン</h2>
 
       <div class="table-wrap">
         <table>
@@ -111,11 +142,11 @@
 
       <p>並列化とオーケストレーターは形が似ています。分け方が事前に決まっていれば並列化、入力を見てLLMが決めるならオーケストレーターです。</p>
 
-      <h2>エージェントを作るとき</h2>
+      <h2 id="エージェントを作るとき">エージェントを作るとき</h2>
       <p>エージェントは人の依頼を受けて計画し、自分で作業を進めます。各ステップではツールの結果やコードの実行結果を見て、進み具合を確かめることが欠かせません。行き詰まりや区切りで人の判断を待てるようにして、最大反復数などの停止条件も置きます。</p>
       <p>自律性が高いほど費用が増え、誤りも積み重なります。公開前にはサンドボックスで十分に試し、ガードレールを用意します。記事が挙げる原則は、設計を単純に保つこと、計画の手順を見えるようにすること、ツールの説明とテストに手間をかけることの3つです。</p>
 
-      <h2>ツール設計</h2>
+      <h2 id="ツール設計">ツール設計</h2>
       <ul>
         <li>既存のAPIを1つずつ包まず、よく使う業務に合わせて少数のツールを作ります。空き時間を調べて予定を作る一連の操作なら、1つの <code>schedule_event</code> にまとめられます。</li>
         <li>サービスや対象ごとに共通の接頭辞を付けて、区別しやすくします。</li>
@@ -127,7 +158,7 @@
         <li>現実に近い複数ステップの課題で評価し、実行の記録を読んで迷いどころを直します。</li>
       </ul>
 
-      <h2>要件から構成を絞る</h2>
+      <h2 id="要件から構成を絞る">要件から構成を絞る</h2>
       <p>次の表は、上の内容を要件の側から引けるように整理した目安で、公式の指針そのものではありません。</p>
 
       <div class="table-wrap">
@@ -146,23 +177,23 @@
         </table>
       </div>
 
-      <h2>確認問題</h2>
+      <h2 id="確認問題">確認問題</h2>
       <p>読み返すときに使う自作の問題です。公式ドキュメントの内容をもとに作りました。</p>
-      <h3>問1</h3>
+      <h3 id="問1">問1</h3>
       <p>社内の経費精算で、領収書から項目を抜き出し、規程の上限と照らして可否を返します。手順は毎回同じで、監査では段階ごとの判断理由を示す必要があります。どの構成が合っていますか。</p>
       <ol type="A"><li>オーケストレーターが領収書ごとに作業を考えてワーカーに配る</li><li>抽出、照合、判定のプロンプトチェーンにして、段階ごとに結果を記録する</li><li>汎用エージェントに道具を渡して手順を任せる</li><li>同じ判定を3回実行して多数決をとる</li></ol>
       <details>
         <summary>答えと理由を見る</summary>
         <p>答えはBです。手順が固定で段階ごとの説明が要るので、決まった道筋と記録が要件に直接応えます。AとCは手順を事前に決められない課題向けです。Dは確信を高めますが、段階の記録になりません。</p>
       </details>
-      <h3>問2</h3>
+      <h3 id="問2">問2</h3>
       <p>社内ヘルプデスクのエージェントに、APIを1つずつ包んだツールが48個あります。似た名前のツールやUUIDの取り違えが多発しています。直し方として合うものを2つ選んでください。</p>
       <ol type="A"><li>業務の単位でツールを統合し、サービスごとの接頭辞を付ける</li><li>UUIDの代わりに読める名前を返し、必要なときだけ詳細を返せるようにする</li><li>1つのツールが1つの操作だけをするように、さらに細かく分ける</li><li>システムプロンプトに全ツールの使い分け表を足す</li></ol>
       <details>
         <summary>答えと理由を見る</summary>
         <p>答えはAとBです。ツールの重なりと、識別子の読みにくさが原因です。細分化は重なりを増やし、使い分け表を足すだけではツールの多さが残ります。</p>
       </details>
-      <h3>問3</h3>
+      <h3 id="問3">問3</h3>
       <p>移行作業のエージェントが、テストに失敗したまま同じ修正を何十回も繰り返し、費用が膨らみました。最初に入れる対策はどれですか。</p>
       <ol type="A"><li>上位モデルに切り替える</li><li>各ステップでテスト結果を確かめて次の行動を決め、最大反復数と、人に返す条件を置く</li><li>システムプロンプトに「同じ修正を繰り返さないこと」と書く</li><li>テストの実行をやめて修正案だけを作らせる</li></ol>
       <details>
@@ -170,12 +201,32 @@
         <p>答えはBです。止まる仕組みがないことが問題です。モデルの変更や注意書きでは直らず、テストをやめると結果を確かめる手段がなくなります。</p>
       </details>
 
-      <h2>参考Webサイト</h2>
+      <h2 id="参考webサイト">参考Webサイト</h2>
       <ul>
         <li><a href="https://www.anthropic.com/research/building-effective-agents">Building effective agents(Anthropic)</a></li>
         <li><a href="https://www.anthropic.com/research/writing-tools-for-agents">Writing effective tools for agents(Anthropic)</a></li>
       </ul>
     </article>
+<!-- gen:nav -->
+    <nav class="note-nav" aria-label="関連する記事">
+      <h2>シリーズ「Claudeで仕組みを作るときの要点」</h2>
+      <ol>
+        <li><strong aria-current="page">Claudeで作る仕組みの構成の選び方、ワークフローとエージェントとツール</strong></li>
+        <li><a href="../2027-01-02-claude-context-engineering-basics/index.html">Claudeのプロンプトとコンテキストの設計、モデル選びからキャッシュまで</a></li>
+        <li><a href="../2027-01-02-claude-agent-safety-basics/index.html">Claudeを使うエージェントの安全対策、多層防御と最小権限とデータ保持</a></li>
+      </ol>
+      <h2>関連記事</h2>
+      <ul>
+        <li><a href="../2026-07-03-agent-orchestration/index.html">エージェントオーケストレーション入門 — 複数の AI に役割分担させて1つの仕事を仕上げる</a></li>
+        <li><a href="../2026-08-20-anthropic-agent-best-practices/index.html">Anthropic公式記事に見るAIエージェント構築のベストプラクティス</a></li>
+        <li><a href="../2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a></li>
+      </ul>
+      <p class="note-nav__pager">
+        <span class="note-nav__prev">&larr; 前の記事 <a href="../2027-01-02-claude-agent-sdk-intro/index.html">Claude Agent SDK入門、認証と課金を押さえてループを作る</a></span>
+        <span class="note-nav__next">次の記事 &rarr; <a href="../2027-01-02-claude-context-engineering-basics/index.html">Claudeのプロンプトとコンテキストの設計、モデル選びからキャッシュまで</a></span>
+      </p>
+    </nav>
+<!-- /gen:nav -->
   </main>
 
   <footer class="site-footer">
@@ -183,5 +234,8 @@
       <p>&copy; 2026 tech-memo</p>
     </div>
   </footer>
+<!-- gen:scripts -->
+  <script src="../../scripts/note.js"></script>
+<!-- /gen:scripts -->
 </body>
 </html>
