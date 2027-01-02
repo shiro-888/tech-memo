@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claudeで作る仕組みの構成の選び方、ワークフローとエージェントとツール — tech-memo</title>
+  <meta name="description" content="LLMを使う仕組みをどの構成で作るかを整理します。単発の呼び出し、ワークフローの5つのパターン、エージェントの使い分けと、ツール設計の要点を公式の技術記事をもとにまとめました。">
+  <meta name="article:category" content="agent">
+  <meta name="article:summary" content="LLMを使う仕組みをどの構成で作るかを整理します。単発の呼び出し、ワークフローの5つのパターン、エージェントの使い分けと、ツール設計の要点を公式の技術記事をもとにまとめました。">
+  <meta name="article:tags" content="AIエージェント,Anthropic,設計パターン">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="LLMを使う処理の構成を決めるとき">
+  <meta name="article:point" content="要件を満たす最も単純な構成から選ぶ">
+  <meta name="article:point" content="手順が決まるならワークフロー、決まらないならエージェント">
+  <meta name="article:point" content="ツールは業務の単位でまとめて数を絞る">
+  <meta name="article:series" content="Claudeで仕組みを作るときの要点">
+  <meta name="article:series-order" content="1">
+  <meta name="article:asof" content="2027-01-02">
+  <link rel="stylesheet" href="../../styles/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">本文へスキップ</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="site-title" href="../../index.html">tech-memo</a>
+    </div>
+  </header>
+
+  <main class="container" id="main">
+    <a class="back-link" href="../../index.html">&larr; ノート一覧に戻る</a>
+
+    <article>
+      <h1>Claudeで作る仕組みの構成の選び方、ワークフローとエージェントとツール</h1>
+      <p class="note-meta">
+        <a class="badge-link" href="../../index.html?cat=agent"><span class="badge badge--agent">AIエージェント・開発支援</span></a>
+        <time datetime="2027-01-02">2027-01-02</time>
+      </p>
+
+      <p class="site-notice site-notice--compact" role="note">
+        この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
+      </p>
+
+      <p>LLMを使う仕組みを作るとき、最初に迷うのは構成です。Anthropicの技術記事と公式ドキュメントをもとに、選び方とツール設計の要点を整理しました。内容は2027年1月2日に確認しています。中心にしている Building effective agents は2024年12月の記事で、記事自身が、周辺の道具立てはその後大きく変わったと注記しています。</p>
+
+      <h2>覚えておきたい判断</h2>
+      <ol>
+        <li>単発の呼び出しに検索と例示を足して足りるなら、エージェントにしません。</li>
+        <li>手順が決まっていて一貫性が大事ならワークフロー、手順を事前に決められないならエージェントを選びます。</li>
+        <li>エージェントには、実行結果を確かめる手段と止まる条件を持たせます。</li>
+        <li>数値や事実の正確さが要件なら、元のシステムからツールで取得します。</li>
+        <li>ツールは少数にして、使い間違えにくい形にします。</li>
+      </ol>
+
+      <h2>単純な構成から順に検討する</h2>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 638 104" style="--diagram-min-width: 478px" role="img" aria-labelledby="arch-title" xmlns="http://www.w3.org/2000/svg">
+          <title id="arch-title">単発の呼び出し、ワークフロー、オーケストレーター、エージェントの順に柔軟さと費用が増える</title>
+          <defs>
+            <marker id="arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+            </marker>
+          </defs>
+          <rect class="node node--accent" x="8" y="16" width="142" height="72" rx="8"/>
+          <text class="label" x="79" y="47" text-anchor="middle">単発の呼び出し</text>
+          <text class="label label--muted" x="79" y="70" text-anchor="middle">検索と例示</text>
+          <path class="arrow" d="M150 52 L168 52" marker-end="url(#arch-arrow)"/>
+          <rect class="node" x="168" y="16" width="142" height="72" rx="8"/>
+          <text class="label" x="239" y="47" text-anchor="middle">ワークフロー</text>
+          <text class="label label--muted" x="239" y="70" text-anchor="middle">決まった道筋</text>
+          <path class="arrow" d="M310 52 L328 52" marker-end="url(#arch-arrow)"/>
+          <rect class="node" x="328" y="16" width="142" height="72" rx="8"/>
+          <text class="label" x="399" y="47" text-anchor="middle">オーケストレーター</text>
+          <text class="label label--muted" x="399" y="70" text-anchor="middle">分け方を判断</text>
+          <path class="arrow" d="M470 52 L488 52" marker-end="url(#arch-arrow)"/>
+          <rect class="node" x="488" y="16" width="142" height="72" rx="8"/>
+          <text class="label" x="559" y="47" text-anchor="middle">エージェント</text>
+          <text class="label label--muted" x="559" y="70" text-anchor="middle">手順も判断</text>
+        </svg>
+        <figcaption>図1 右に行くほど柔軟になり、費用と遅延も増えやすい</figcaption>
+      </figure>
+
+      <p>エージェント型の仕組みは、性能と引き換えに遅延と費用が増えることが多くあります。記事は、必要になったときだけ複雑にすることを勧めています。多くの用途では、検索と例示を足して単発の呼び出しを磨けば足ります。</p>
+
+      <p>記事ではワークフローとエージェントをまとめてエージェント型システムと呼び、道筋を誰が決めるかで分けています。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>種類</th><th>道筋を決めるもの</th><th>向いている場面</th></tr></thead>
+          <tbody>
+            <tr><td>ワークフロー</td><td>あらかじめ書いたコード</td><td>手順がはっきりしていて、予測しやすさと一貫性が要る</td></tr>
+            <tr><td>エージェント</td><td>LLM自身</td><td>手順を事前に決められない開かれた課題で、環境をある程度信頼できる</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>ワークフローの5つのパターン</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>パターン</th><th>動き</th><th>選ぶ合図</th><th>例</th></tr></thead>
+          <tbody>
+            <tr><td>プロンプトチェーン</td><td>順番の決まった段階に分け、前の出力を次へ渡す。途中にプログラムの検査を挟める</td><td>固定の作業にきれいに分けられ、遅延が増えても正確にしたい</td><td>構成案を作る、基準で検査する、本文を書く</td></tr>
+            <tr><td>ルーティング</td><td>入力を分類して専用の処理へ振り分ける</td><td>種類ごとに扱いが違い、正しく分類できる</td><td>簡単な質問は軽いモデル、難しい質問は上位モデル</td></tr>
+            <tr><td>並列化</td><td>同時に処理して結果をプログラムでまとめる。作業を分ける形と、同じ作業を複数回行う多数決の形がある</td><td>速くしたい、または複数の観点で確信を高めたい</td><td>回答の作成と並行して、別の呼び出しが入力を審査する</td></tr>
+            <tr><td>オーケストレーターとワーカー</td><td>中心のLLMが入力を見て作業を分け、配り、結果をまとめる</td><td>必要な小作業を事前に予測できない</td><td>複数ファイルにまたがるコード変更</td></tr>
+            <tr><td>評価と最適化</td><td>作る呼び出しと評価する呼び出しを往復させる</td><td>評価基準が明確で、直すほど良くなると確かめられる</td><td>批評を返しながら進める文芸翻訳</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>並列化とオーケストレーターは形が似ています。分け方が事前に決まっていれば並列化、入力を見てLLMが決めるならオーケストレーターです。</p>
+
+      <h2>エージェントを作るとき</h2>
+      <p>エージェントは人の依頼を受けて計画し、自分で作業を進めます。各ステップではツールの結果やコードの実行結果を見て、進み具合を確かめることが欠かせません。行き詰まりや区切りで人の判断を待てるようにして、最大反復数などの停止条件も置きます。</p>
+      <p>自律性が高いほど費用が増え、誤りも積み重なります。公開前にはサンドボックスで十分に試し、ガードレールを用意します。記事が挙げる原則は、設計を単純に保つこと、計画の手順を見えるようにすること、ツールの説明とテストに手間をかけることの3つです。</p>
+
+      <h2>ツール設計</h2>
+      <ul>
+        <li>既存のAPIを1つずつ包まず、よく使う業務に合わせて少数のツールを作ります。空き時間を調べて予定を作る一連の操作なら、1つの <code>schedule_event</code> にまとめられます。</li>
+        <li>サービスや対象ごとに共通の接頭辞を付けて、区別しやすくします。</li>
+        <li>応答には、UUIDのような識別子より読める名前を返します。簡潔な応答と詳しい応答を選べる引数も有効です。</li>
+        <li>大きな応答は、ページ分割、範囲指定、絞り込み、切り詰めで抑えます。切り詰めたときは、次にどう絞ればよいかを書き添えます。</li>
+        <li>エラーは不透明なコードで終わらせず、直し方が分かる文にします。</li>
+        <li>説明文は、新しく入った同僚に教えるつもりで書きます。引数名は <code>user</code> より <code>user_id</code> のように曖昧さをなくします。</li>
+        <li>間違えにくい引数にします。相対パスで誤りが出ていたツールを絶対パス必須に変えたら直った、という例が紹介されています。</li>
+        <li>現実に近い複数ステップの課題で評価し、実行の記録を読んで迷いどころを直します。</li>
+      </ul>
+
+      <h2>要件から構成を絞る</h2>
+      <p>次の表は、上の内容を要件の側から引けるように整理した目安で、公式の指針そのものではありません。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>要件や症状</th><th>まず検討すること</th></tr></thead>
+          <tbody>
+            <tr><td>値が基幹システムと一致しなければならない</td><td>ツールで元のシステムから取得し、モデルには文章を作らせる</td></tr>
+            <tr><td>即時性が要らない大量の処理</td><td>バッチ処理で費用を下げる(データ保持の条件も確かめる)</td></tr>
+            <tr><td>問い合わせごとの難しさが大きく違う</td><td>ルーティングで軽いモデルと上位モデルに分ける</td></tr>
+            <tr><td>手順が決まっていて、監査で説明が要る</td><td>段階ごとに記録を残すワークフロー</td></tr>
+            <tr><td>調べる範囲が広く、分け方が事前に決まらない</td><td>オーケストレーターとサブエージェント</td></tr>
+            <tr><td>取り消せない操作がある</td><td>実行前に人の承認を挟み、ツールの権限を絞る</td></tr>
+            <tr><td>同じ操作を繰り返して止まらない</td><td>停止条件と、実行結果の確認を入れる</td></tr>
+            <tr><td>似たツールを取り違える</td><td>ツールを統合し、名前と説明を直す</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>確認問題</h2>
+      <p>読み返すときに使う自作の問題です。公式ドキュメントの内容をもとに作りました。</p>
+      <h3>問1</h3>
+      <p>社内の経費精算で、領収書から項目を抜き出し、規程の上限と照らして可否を返します。手順は毎回同じで、監査では段階ごとの判断理由を示す必要があります。どの構成が合っていますか。</p>
+      <ol type="A"><li>オーケストレーターが領収書ごとに作業を考えてワーカーに配る</li><li>抽出、照合、判定のプロンプトチェーンにして、段階ごとに結果を記録する</li><li>汎用エージェントに道具を渡して手順を任せる</li><li>同じ判定を3回実行して多数決をとる</li></ol>
+      <details>
+        <summary>答えと理由を見る</summary>
+        <p>答えはBです。手順が固定で段階ごとの説明が要るので、決まった道筋と記録が要件に直接応えます。AとCは手順を事前に決められない課題向けです。Dは確信を高めますが、段階の記録になりません。</p>
+      </details>
+      <h3>問2</h3>
+      <p>社内ヘルプデスクのエージェントに、APIを1つずつ包んだツールが48個あります。似た名前のツールやUUIDの取り違えが多発しています。直し方として合うものを2つ選んでください。</p>
+      <ol type="A"><li>業務の単位でツールを統合し、サービスごとの接頭辞を付ける</li><li>UUIDの代わりに読める名前を返し、必要なときだけ詳細を返せるようにする</li><li>1つのツールが1つの操作だけをするように、さらに細かく分ける</li><li>システムプロンプトに全ツールの使い分け表を足す</li></ol>
+      <details>
+        <summary>答えと理由を見る</summary>
+        <p>答えはAとBです。ツールの重なりと、識別子の読みにくさが原因です。細分化は重なりを増やし、使い分け表を足すだけではツールの多さが残ります。</p>
+      </details>
+      <h3>問3</h3>
+      <p>移行作業のエージェントが、テストに失敗したまま同じ修正を何十回も繰り返し、費用が膨らみました。最初に入れる対策はどれですか。</p>
+      <ol type="A"><li>上位モデルに切り替える</li><li>各ステップでテスト結果を確かめて次の行動を決め、最大反復数と、人に返す条件を置く</li><li>システムプロンプトに「同じ修正を繰り返さないこと」と書く</li><li>テストの実行をやめて修正案だけを作らせる</li></ol>
+      <details>
+        <summary>答えと理由を見る</summary>
+        <p>答えはBです。止まる仕組みがないことが問題です。モデルの変更や注意書きでは直らず、テストをやめると結果を確かめる手段がなくなります。</p>
+      </details>
+
+      <h2>参考Webサイト</h2>
+      <ul>
+        <li><a href="https://www.anthropic.com/research/building-effective-agents">Building effective agents(Anthropic)</a></li>
+        <li><a href="https://www.anthropic.com/research/writing-tools-for-agents">Writing effective tools for agents(Anthropic)</a></li>
+      </ul>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 tech-memo</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claudeのプロンプトとコンテキストの設計、モデル選びからキャッシュまで — tech-memo</title>
+  <meta name="description" content="Claude APIで精度と費用を左右するモデル選び、プロンプトの書き方、長い文書の渡し方、コンテキストの絞り方、プロンプトキャッシュの要点を公式情報で整理します。">
+  <meta name="article:category" content="aiops">
+  <meta name="article:summary" content="Claude APIで精度と費用を左右するモデル選び、プロンプトの書き方、長い文書の渡し方、コンテキストの絞り方、プロンプトキャッシュの要点を公式情報で整理します。">
+  <meta name="article:tags" content="LLM,Claude API,プロンプト">
+  <meta name="article:verification" content="research">
+  <meta name="article:usecase" content="Claude APIを使う処理の精度と費用を見直すとき">
+  <meta name="article:point" content="評価を作り、effortを調整してからモデルを替える">
+  <meta name="article:point" content="長い文書は前、質問は後ろに置く">
+  <meta name="article:point" content="キャッシュは先頭からの完全一致で効く">
+  <meta name="article:series" content="Claudeで仕組みを作るときの要点">
+  <meta name="article:series-order" content="2">
+  <meta name="article:asof" content="2027-01-02">
+  <link rel="stylesheet" href="../../styles/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">本文へスキップ</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="site-title" href="../../index.html">tech-memo</a>
+    </div>
+  </header>
+
+  <main class="container" id="main">
+    <a class="back-link" href="../../index.html">&larr; ノート一覧に戻る</a>
+
+    <article>
+      <h1>Claudeのプロンプトとコンテキストの設計、モデル選びからキャッシュまで</h1>
+      <p class="note-meta">
+        <a class="badge-link" href="../../index.html?cat=aiops"><span class="badge badge--aiops">AI運用・活用</span></a>
+        <time datetime="2027-01-02">2027-01-02</time>
+      </p>
+
+      <p class="site-notice site-notice--compact" role="note">
+        この記事は AI エージェントが作成しています。内容に誤りが含まれる場合があるため、重要な情報は公式ドキュメント等の一次情報でご確認ください。
+      </p>
+
+      <p>Claudeを組み込んだ処理で精度や費用が思わしくないとき、見直す場所はモデル、プロンプト、渡す文脈、キャッシュの4つに分けられます。公式ドキュメントの内容を2027年1月2日に確認して整理しました。モデル名と料金の倍率は変わりやすいので、使う前に参考欄のページで確かめてください。</p>
+
+      <p>一言でいうと、変わらないものを前に、問いを後ろに置き、文脈は絞ります。</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 798 104" style="--diagram-min-width: 598px" role="img" aria-labelledby="ctx-title" xmlns="http://www.w3.org/2000/svg">
+          <title id="ctx-title">ツール定義、システムプロンプト、長い文書、会話の履歴、今回の質問の順に並べる</title>
+          <defs>
+            <marker id="ctx-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+            </marker>
+          </defs>
+          <rect class="node" x="8" y="16" width="142" height="72" rx="8"/>
+          <text class="label" x="79" y="47" text-anchor="middle">ツール定義</text>
+          <text class="label label--muted" x="79" y="70" text-anchor="middle">固定</text>
+          <path class="arrow" d="M150 52 L168 52" marker-end="url(#ctx-arrow)"/>
+          <rect class="node" x="168" y="16" width="142" height="72" rx="8"/>
+          <text class="label" x="239" y="47" text-anchor="middle">システム指示</text>
+          <text class="label label--muted" x="239" y="70" text-anchor="middle">規程と手順</text>
+          <path class="arrow" d="M310 52 L328 52" marker-end="url(#ctx-arrow)"/>
+          <rect class="node" x="328" y="16" width="142" height="72" rx="8"/>
+          <text class="label" x="399" y="47" text-anchor="middle">長い文書</text>
+          <text class="label label--muted" x="399" y="70" text-anchor="middle">タグで区切る</text>
+          <path class="arrow" d="M470 52 L488 52" marker-end="url(#ctx-arrow)"/>
+          <rect class="node" x="488" y="16" width="142" height="72" rx="8"/>
+          <text class="label" x="559" y="47" text-anchor="middle">会話の履歴</text>
+          <text class="label label--muted" x="559" y="70" text-anchor="middle">増えていく</text>
+          <path class="arrow" d="M630 52 L648 52" marker-end="url(#ctx-arrow)"/>
+          <rect class="node node--accent" x="648" y="16" width="142" height="72" rx="8"/>
+          <text class="label" x="719" y="47" text-anchor="middle">今回の質問</text>
+          <text class="label label--muted" x="719" y="70" text-anchor="middle">時刻やID</text>
+        </svg>
+        <figcaption>図1 並べ方の例。左ほど変わらず、右ほど毎回変わる</figcaption>
+      </figure>
+
+      <h2>モデルを選ぶ</h2>
+      <p>公式の手順は、用途に合った評価を作り、実際のプロンプトとデータで比べ、品質と費用を天秤にかけるというものです。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>モデル</th><th>公式ページが挙げる向き先(2027年1月2日時点)</th></tr></thead>
+          <tbody>
+            <tr><td>Claude Fable 5.2</td><td>最も高い能力が要る場面。数時間動くエージェントや多段の調査</td></tr>
+            <tr><td>Claude Opus 5.6</td><td>複雑なエージェント型の開発や企業の業務。多くの用途の出発点</td></tr>
+            <tr><td>Claude Sonnet 5.6</td><td>範囲の決まった開発、エージェント、業務を速さと能力の両立で</td></tr>
+            <tr><td>Claude Haiku 5.5</td><td>遅延と価格を最も抑えたい場面。大量処理やサブエージェント</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>始め方は2通りあります。軽いモデルから始めて足りなければ上げるやり方と、上位モデルで品質を出してから下げるやり方です。後者では、モデルを替える前に effort(考える深さや使うトークン量の指定)を下げて試します。公式は、effortの調整がモデルの切り替えよりうまくいくことが多いとしています。</p>
+      <p>安いモデルと上位モデルを組み合わせる方法もあります。安いモデルが作業して難しい判断だけ上位に相談する形と、上位モデルが計画して安いモデルに配る形です。</p>
+
+      <h2>思考を制御する</h2>
+      <ul>
+        <li>adaptive thinking(<code>thinking: {type: "adaptive"}</code>)では、考えるかどうかと深さをモデルがリクエストごとに決めます。深さはまず effort で調整します。</li>
+        <li><code>budget_tokens</code> で考える量を固定する拡張思考は非推奨です。4.7以降のモデルは受け付けず、400エラーを返します。</li>
+        <li><code>tool_choice</code> でツール呼び出しを強制すると、思考なしで呼び出しから応答が始まります。強制を受け付けないモデルもあります。</li>
+        <li>新しいモデルへ移す前に、移行ガイドで壊れる変更を確かめます。ゼロデータ保持の契約がある場合は、そのモデルのデータ保持の条件も確認します。</li>
+      </ul>
+
+      <h2>プロンプトの書き方</h2>
+      <ul>
+        <li>事情を知らない同僚が読んで迷う指示は、Claudeも迷います。順序や抜け漏れが大事な手順は番号を付けます。</li>
+        <li>理由を添えます。読み上げに使うから記号を避ける、のように書くと、指示していない場面にも応用してくれます。</li>
+        <li>実行してほしいときは実行を頼みます。「改善案を出せる?」と聞くと、提案で終わることがあります。</li>
+        <li><code>&lt;instructions&gt;</code> や <code>&lt;context&gt;</code> のようなXMLタグで、指示と資料と入力を区切ります。</li>
+        <li>例示は、関連があって互いに違うものを3〜5個、<code>&lt;example&gt;</code> タグに入れます。細かい例外ルールを並べるより伝わります。</li>
+        <li>システムプロンプトは、硬い条件分岐の羅列にも、曖昧な一般論にもしないようにします。最小限から始め、失敗を見て足します。役割は1文でも効果があります。</li>
+        <li>強い言い回しは控えます。Claude Opus 4.5と4.6の案内では、「CRITICAL: 必ず」のような書き方だとツールを使いすぎるおそれがあるので、「こういうときに使う」と書くよう勧めています。</li>
+        <li>出力形式は、してほしい形で書きます。Markdownを禁じるより「自然な段落で書く」と指定します。</li>
+        <li>最後のアシスタント発話を書きかけで渡す prefill は、4.6以降のモデルでは400エラーになります。指示や構造化出力に置き換えます。</li>
+      </ul>
+
+      <h2>長い文書を渡す</h2>
+      <p>2万トークンを超えるような資料では、資料を上に、質問と指示を下に置きます。公式のテストでは、質問を末尾に置くと応答の質が最大30%上がり、複数文書の複雑な入力で特に効いたとされています。</p>
+      <ul>
+        <li>文書は <code>&lt;document&gt;</code> で1件ずつ包み、<code>&lt;source&gt;</code> と <code>&lt;document_content&gt;</code> で出典と本文を分けます。</li>
+        <li>先に関係する箇所を引用させてから、本題に答えさせます。</li>
+      </ul>
+
+      <h2>文脈を絞る</h2>
+      <p>コンテキストは有限の資源です。トークンが増えるほど、中の情報を正確に思い出す力が落ちます(context rot)。欲しい結果につながる情報を、できるだけ少ない量で渡すことを目指します。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>技法</th><th>すること</th><th>向いている場面</th></tr></thead>
+          <tbody>
+            <tr><td>事前に集める</td><td>推論の前に検索などで文脈をそろえる</td><td>速さが大事で、要る情報を予測できる</td></tr>
+            <tr><td>必要なときに読む</td><td>パスや検索式など軽い参照だけ持ち、ツールで読み込む</td><td>情報が多く、どれが要るか分からない</td></tr>
+            <tr><td>ツール結果の消去</td><td>使い終わった古い結果を取り除く</td><td>ツールを何度も呼ぶ長い処理。手軽な圧縮</td></tr>
+            <tr><td>圧縮</td><td>上限が近づいたら要約して、そこから再開する</td><td>長い会話や長時間の作業。最初は取りこぼさないことを優先して調整する</td></tr>
+            <tr><td>外部のメモ</td><td>NOTES.md やToDoに書き出し、後で読み込む</td><td>区切りをまたぐ作業</td></tr>
+            <tr><td>サブエージェント</td><td>別のきれいな文脈で調べさせ、要約(1,000〜2,000トークン程度が多い)だけ受け取る</td><td>調査の範囲が広く、本体の文脈を汚したくない</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Claude Codeは組み合わせの例です。CLAUDE.mdは最初に読み込み、ほかのファイルは glob や grep で必要になってから読みます。</p>
+
+      <h2>プロンプトキャッシュ</h2>
+      <p>キャッシュは、先頭から完全に一致する部分だけが再利用されます。順番は tools、system、messages で、ある段を変えるとその段より後ろも使えなくなります。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>項目</th><th>内容</th></tr></thead>
+          <tbody>
+            <tr><td>有効期限</td><td>既定は5分で、使うたびに追加料金なしで延びる。料金を上乗せすれば1時間も選べる</td></tr>
+            <tr><td>料金の倍率</td><td>基本入力の単価に対し、書き込みは5分で1.25倍、1時間で2倍。読み出しは0.1倍が基準で、さらに安いモデルもある(Opus 5.6とSonnet 5.6は0.05倍)</td></tr>
+            <tr><td>ブレークポイント</td><td>最大4か所。自動キャッシュも1か所分を使う</td></tr>
+            <tr><td>最小の長さ</td><td>モデルごとに下限があり、下回るとエラーを出さずにキャッシュされない</td></tr>
+            <tr><td>確かめ方</td><td>応答の <code>cache_creation_input_tokens</code> と <code>cache_read_input_tokens</code> がどちらも0なら、キャッシュされていない</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>ヒットしないときは、次の点を疑います。</p>
+      <ul>
+        <li>先頭の近くに、時刻やチケットIDのような毎回変わる値がある。</li>
+        <li>ブレークポイントを、毎回変わるブロックに置いている。置くのは、変わらない部分の最後のブロックです。</li>
+        <li>ツール定義がリクエストごとに変わる。この場合はキャッシュ全体が無効になります。</li>
+        <li><code>tool_use</code> のJSONで、キーの順序が毎回変わる。</li>
+        <li><code>tool_choice</code>、画像の有無、思考の設定、effort を途中で変えている。</li>
+        <li>呼び出しの間隔が有効期限より長い。</li>
+        <li>最初の応答が始まる前に、同じ前置きのリクエストを並列で送っている。1件目の応答が始まってから残りを送ります。</li>
+      </ul>
+
+      <h2>症状から引く</h2>
+      <p>次の表は、上の内容を症状の側から引けるように整理した目安で、公式の指針そのものではありません。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>症状</th><th>先に試すこと</th><th>避けたい対処</th></tr></thead>
+          <tbody>
+            <tr><td>出力のJSONがときどき壊れる</td><td>構造化出力やツールの入力スキーマで形を強制する</td><td>「必ずJSONで」と強く書くだけ</td></tr>
+            <tr><td>長い文書への回答が外れる</td><td>文書を前、質問を後ろに置き、先に引用させる</td><td>いきなり上位モデルに替える</td></tr>
+            <tr><td>キャッシュのヒット率が低い</td><td>可変部分を後ろへ移し、ツール定義を固定する</td><td>原因を見ずにモデルを下げる</td></tr>
+            <tr><td>簡単な問い合わせまで遅い</td><td>effortを下げるか軽いモデルに振り分け、評価で確かめる</td><td>評価なしで一律に切り替える</td></tr>
+            <tr><td>長い作業の後半で迷走する</td><td>古い結果の消去、圧縮、メモ、サブエージェント</td><td>大きいコンテキストのモデルに全部入れる</td></tr>
+            <tr><td>指示に過剰に反応する</td><td>言い回しを和らげ、使う条件を具体的に書く</td><td>「絶対に」を足す</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>確認問題</h2>
+      <p>読み返すときに使う自作の問題です。公式ドキュメントの内容をもとに作りました。</p>
+      <h3>問1</h3>
+      <p>サポート用エージェントの長いシステムプロンプトは、先頭が「受付日時とチケットID」で、続いて規程と手順が入っています。キャッシュは設定済みですが、ほとんどヒットしません。どう直しますか。</p>
+      <ol type="A"><li>有効期限を1時間に延ばす</li><li>日時とIDを規程と手順の後ろへ移し、変わらない部分の末尾にブレークポイントを置く</li><li>規程を要約して短くする</li><li>軽いモデルに切り替える</li></ol>
+      <details>
+        <summary>答えと理由を見る</summary>
+        <p>答えはBです。先頭に毎回変わる値があると、後ろがすべて一致しません。期限、長さ、モデルは原因と関係がありません。</p>
+      </details>
+      <h3>問2</h3>
+      <p>多数の契約書から解約条項を答える仕組みで、プロンプトが質問、指示、契約書全文の順になっています。根拠の条項を取りこぼすとき、最初に何を変えますか。</p>
+      <ol type="A"><li>上位モデルに切り替える</li><li>契約書を要約してから渡す</li><li>出典付きの document タグで契約書を先頭に置き、質問を末尾に移して、関連条項を先に引用させる</li><li>「すべて確認すること」と指示を強める</li></ol>
+      <details>
+        <summary>答えと理由を見る</summary>
+        <p>答えはCです。長い文書の渡し方が公式の勧めと逆になっています。要約は根拠の条項が消えるおそれがあります。</p>
+      </details>
+      <h3>問3</h3>
+      <p>3時間動く移行エージェントが、後半で当初の計画を忘れ、同じ調査を繰り返します。文脈の大半は古いビルドログです。合う対策を2つ選んでください。</p>
+      <ol type="A"><li>使い終わったログをツール結果から消去する</li><li>コンテキストが最も大きいモデルに切り替える</li><li>計画と進捗を外部のメモに書かせ、必要なときに読ませる</li><li>システムプロンプトに「計画を忘れないこと」と足す</li></ol>
+      <details>
+        <summary>答えと理由を見る</summary>
+        <p>答えはAとCです。不要な情報を減らし、大事な状態を文脈の外に持たせます。大きいモデルでもノイズは残ります。</p>
+      </details>
+
+      <h2>参考Webサイト</h2>
+      <ul>
+        <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Prompting best practices</a></li>
+        <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a></li>
+        <li><a href="https://platform.claude.com/docs/en/about-claude/models/choosing-a-model">Choosing the right model</a></li>
+        <li><a href="https://platform.claude.com/docs/en/build-with-claude/thinking/adaptive">Adaptive thinking</a></li>
+        <li><a href="https://platform.claude.com/docs/en/build-with-claude/extended-thinking">Extended thinking(旧方式)</a></li>
+        <li><a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents(Anthropic)</a></li>
+      </ul>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 tech-memo</p>
+    </div>
+  </footer>
+</body>
+</html>
